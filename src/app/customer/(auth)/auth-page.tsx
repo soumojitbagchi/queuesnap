@@ -1,7 +1,78 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
+import { authClient } from "@/lib/auth-client";
+
+function OAuthError() {
+  const searchParams = useSearchParams();
+  return searchParams.has("oauth_error")
+    ? <p className="auth-error" role="alert">Could not continue with Google. Try your original sign-in method.</p>
+    : null;
+}
 
 export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   const isSignUp = mode === "sign-up";
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [dismissedOAuthError, setDismissedOAuthError] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError("");
+    setDismissedOAuthError(true);
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+
+    try {
+      const result = isSignUp
+        ? await authClient.signUp.email({
+            name: String(form.get("name") ?? "").trim(),
+            email,
+            password,
+            phone: String(form.get("phone") ?? "").trim() || undefined,
+          })
+        : await authClient.signIn.email({ email, password });
+      if (result.error) {
+        setError(isSignUp
+          ? "Could not create an account. Check your details or use your original sign-in method."
+          : "Could not sign in. Check your details or use your original sign-in method.");
+      } else {
+        router.replace("/customer");
+        router.refresh();
+      }
+    } catch {
+      setError("Could not connect. Please try again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function handleGoogle() {
+    if (pending) return;
+    setPending(true);
+    setError("");
+    setDismissedOAuthError(true);
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/customer",
+        errorCallbackURL: "/customer/sign-in?oauth_error=1",
+      });
+      if (result.error) {
+        setError("Could not continue with Google. Try your original sign-in method.");
+        setPending(false);
+      }
+    } catch {
+      setError("Could not connect. Please try again.");
+      setPending(false);
+    }
+  }
 
   return (
     <section className="auth-card" aria-labelledby="auth-title">
@@ -12,39 +83,35 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
         <p>{isSignUp ? "Create an account for an easier way to wait." : "Sign in to pick up where you left off."}</p>
       </div>
 
-      <div className="auth-notice" role="note" id="auth-notice">
-        <span aria-hidden="true">ⓘ</span>
-        <p><strong>Coming soon.</strong> Sign-in and account creation aren&apos;t connected yet.</p>
-      </div>
-
-      <div className="auth-fields" role="group" aria-label={isSignUp ? "Create account details" : "Sign in details"} aria-describedby="auth-notice">
+      {error ? <p className="auth-error" role="alert">{error}</p> : !dismissedOAuthError && <Suspense fallback={null}><OAuthError /></Suspense>}
+      <form className="auth-fields" onSubmit={handleSubmit}>
         {isSignUp && (
           <div className="auth-field">
             <label htmlFor="name">Full name</label>
-            <input id="name" type="text" autoComplete="name" placeholder="Your name" />
+            <input id="name" name="name" type="text" autoComplete="name" placeholder="Your name" required maxLength={255} />
           </div>
         )}
         <div className="auth-field">
           <label htmlFor="email">Email address</label>
-          <input id="email" type="email" autoComplete="email" placeholder="you@example.com" />
+          <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={255} />
         </div>
         {isSignUp && (
           <div className="auth-field">
             <label htmlFor="phone">Phone number <span>Optional</span></label>
-            <input id="phone" type="tel" autoComplete="tel" placeholder="Your phone number" />
+            <input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="Your phone number" maxLength={32} />
           </div>
         )}
         <div className="auth-field">
           <label htmlFor="password">Password</label>
-          <input id="password" type="password" autoComplete={isSignUp ? "new-password" : "current-password"} placeholder={isSignUp ? "Create a password" : "Enter your password"} />
+          <input id="password" name="password" type="password" autoComplete={isSignUp ? "new-password" : "current-password"} placeholder={isSignUp ? "Create a password" : "Enter your password"} required minLength={isSignUp ? 8 : undefined} maxLength={128} />
         </div>
-        <button className="auth-primary" type="button" disabled aria-describedby="auth-notice">
-          {isSignUp ? "Create account" : "Sign in"}
+        <button className="auth-primary" type="submit" disabled={pending}>
+          {pending ? "Please wait…" : isSignUp ? "Create account" : "Sign in"}
         </button>
-      </div>
+      </form>
 
       <div className="auth-divider"><span />or<span /></div>
-      <button className="auth-google" type="button" disabled aria-describedby="auth-notice">
+      <button className="auth-google" type="button" disabled={pending} onClick={handleGoogle}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.19 3.32v2.77h3.55c2.08-1.91 3.28-4.73 3.28-8.1Z" />
           <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.65l-3.55-2.77c-.98.66-2.23 1.06-3.73 1.06-2.87 0-5.3-1.94-6.17-4.54H2.18v2.84A11 11 0 0 0 12 23Z" />
