@@ -21,6 +21,16 @@ export function ExperiencePage({ experience }: { experience: Experience }) {
               ? "A calmer way to manage your outlets, customers and queues, all in one place."
               : "Join a queue and know where you stand, without spending your day in a waiting room."}
           </p>
+          {!isBusiness && (
+            <div className="customer-choice">
+              <p>An account is optional. Choose what works for you.</p>
+              <div className="customer-auth-links">
+                <Link href="/customer/guest">Continue as guest</Link>
+                <Link href="/customer/sign-in">Sign in</Link>
+                <Link href="/customer/sign-up">Create an account</Link>
+              </div>
+            </div>
+          )}
           <div className="availability-note">
             <span className="availability-icon" aria-hidden="true">✳</span>
             <div>
