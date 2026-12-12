@@ -12,8 +12,10 @@ function OAuthError() {
     : null;
 }
 
-export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
+export function AuthPage({ mode, experience = "customer" }: { mode: "sign-in" | "sign-up"; experience?: "customer" | "business" }) {
   const isSignUp = mode === "sign-up";
+  const isBusiness = experience === "business";
+  const basePath = isBusiness ? "/business" : "/customer";
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -43,7 +45,7 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
           ? "Could not create an account. Check your details or use your original sign-in method."
           : "Could not sign in. Check your details or use your original sign-in method.");
       } else {
-        router.replace("/customer");
+        router.replace(basePath);
         router.refresh();
       }
     } catch {
@@ -61,8 +63,8 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/customer",
-        errorCallbackURL: "/customer/sign-in?oauth_error=1",
+        callbackURL: basePath,
+        errorCallbackURL: `${basePath}/sign-in?oauth_error=1`,
       });
       if (result.error) {
         setError("Could not continue with Google. Try your original sign-in method.");
@@ -78,9 +80,10 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
     <section className="auth-card" aria-labelledby="auth-title">
       <div className="auth-intro">
         <span className="auth-mark" aria-hidden="true">✳</span>
-        <p className="auth-overline">XFlow for customers</p>
-        <h1 id="auth-title">{isSignUp ? "A little more time for you." : "Welcome back."}</h1>
-        <p>{isSignUp ? "Create an account for an easier way to wait." : "Sign in to pick up where you left off."}</p>
+        <p className="auth-overline">XFlow for {isBusiness ? "business" : "customers"}</p>
+        <h1 id="auth-title">{isBusiness ? (isSignUp ? "Make more time for business." : "Welcome back to business.") : (isSignUp ? "A little more time for you." : "Welcome back.")}</h1>
+        <p>{isBusiness ? (isSignUp ? "Create your XFlow account to get started." : "Sign in with your XFlow account to continue.") : (isSignUp ? "Create an account for an easier way to wait." : "Sign in to pick up where you left off.")}</p>
+        {isBusiness && <p>Your XFlow account is shared across experiences. Business setup and verification are not available yet.</p>}
       </div>
 
       {error ? <p className="auth-error" role="alert">{error}</p> : !dismissedOAuthError && <Suspense fallback={null}><OAuthError /></Suspense>}
@@ -120,10 +123,10 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
         </svg>
         Continue with Google
       </button>
-      <p className="auth-guest"><Link href="/customer/guest">Continue as guest <span aria-hidden="true">→</span></Link><span>No account needed</span></p>
+      {!isBusiness && <p className="auth-guest"><Link href="/customer/guest">Continue as guest <span aria-hidden="true">→</span></Link><span>No account needed</span></p>}
       <p className="auth-alternate">
         {isSignUp ? "Already have an account?" : "New to XFlow?"}{" "}
-        <Link href={isSignUp ? "/customer/sign-in" : "/customer/sign-up"}>{isSignUp ? "Sign in" : "Create an account"}</Link>
+        <Link href={`${basePath}/${isSignUp ? "sign-in" : "sign-up"}`}>{isSignUp ? "Sign in" : "Create an account"}</Link>
       </p>
     </section>
   );
