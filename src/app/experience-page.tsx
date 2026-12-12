@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ExperienceSwitch } from "./experience";
 import { CustomerChoice } from "./customer-choice";
+import { BusinessChoice } from "./business-choice";
 
 type Experience = "business" | "customer";
 
@@ -22,12 +23,12 @@ export function ExperiencePage({ experience }: { experience: Experience }) {
               ? "A calmer way to manage your outlets, customers and queues, all in one place."
               : "Join a queue and know where you stand, without spending your day in a waiting room."}
           </p>
-          {!isBusiness && <CustomerChoice />}
+          {isBusiness ? <BusinessChoice /> : <CustomerChoice />}
           <div className="availability-note">
             <span className="availability-icon" aria-hidden="true">✳</span>
             <div>
               <strong>{isBusiness ? "Business experience is on its way" : "Customer experience is on its way"}</strong>
-              <p>{isBusiness ? "Sign-in and business verification aren’t connected yet." : "Queue joining isn’t connected yet. When it is, you’ll be able to join from an outlet’s QR code."}</p>
+              <p>{isBusiness ? "Business setup and verification aren’t available yet. Signing in does not grant business access." : "Queue joining isn’t connected yet. When it is, you’ll be able to join from an outlet’s QR code."}</p>
             </div>
           </div>
           <Link className="back-link" href="/?choose=1"><span aria-hidden="true">←</span> Back to experiences</Link>
