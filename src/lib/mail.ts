@@ -1,0 +1,36 @@
+import "server-only";
+
+import nodemailer from "nodemailer";
+
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required to send email`);
+  return value;
+}
+
+export async function sendVerificationEmail(email: string, url: string) {
+  const host = requiredEnv("SMTP_HOST");
+  const port = Number(requiredEnv("SMTP_PORT"));
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("SMTP_PORT must be a valid port number");
+  }
+  const secure = process.env.SMTP_SECURE;
+  if (secure !== "true" && secure !== "false") {
+    throw new Error("SMTP_SECURE must be true or false");
+  }
+  const transport = nodemailer.createTransport({
+    host,
+    port,
+    secure: secure === "true",
+    // Do not silently send credentials over an unencrypted connection.
+    requireTLS: secure === "false",
+    auth: { user: requiredEnv("SMTP_USER"), pass: requiredEnv("SMTP_PASSWORD") },
+  });
+
+  await transport.sendMail({
+    from: requiredEnv("SMTP_FROM"),
+    to: email,
+    subject: "Verify your XFlow email address",
+    text: `Verify your email address by opening this link:\n\n${url}\n\nThis link expires in one hour. If you didn't create an account, you can ignore this email.`,
+  });
+}

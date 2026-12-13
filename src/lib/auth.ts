@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 
 import { db } from "@/db";
+import { sendVerificationEmail } from "@/lib/mail";
 import { accounts, authVerifications, rateLimits, sessions, users } from "@/db/schema";
 
 function requiredEnv(name: string): string {
@@ -10,8 +11,13 @@ function requiredEnv(name: string): string {
   return value;
 }
 
+export const authOrigins = [process.env.BETTER_AUTH_URL_main, process.env.BETTER_AUTH_URL_backup]
+  .flatMap((url) => url ? [new URL(url).origin] : []);
+
+if (!authOrigins.length) throw new Error("BETTER_AUTH_URL_main or BETTER_AUTH_URL_backup is required");
+
 export const auth = betterAuth({
-  baseURL: requiredEnv("BETTER_AUTH_URL"),
+  baseURL: { allowedHosts: authOrigins, fallback: authOrigins[0] },
   secret: requiredEnv("BETTER_AUTH_SECRET"),
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -32,7 +38,12 @@ export const auth = betterAuth({
       phone: { type: "string", required: false },
     },
   },
-  emailAndPassword: { enabled: true },
+  emailAndPassword: { enabled: true, requireEmailVerification: false },
+  emailVerification: {
+    sendOnSignUp: true,
+    expiresIn: 60 * 60,
+    sendVerificationEmail: async ({ user, url }) => sendVerificationEmail(user.email, url),
+  },
   socialProviders: {
     google: {
       clientId: requiredEnv("google_clienet_id"),
@@ -47,6 +58,7 @@ export const auth = betterAuth({
       "/sign-in/email": { window: 60, max: 10 },
       "/sign-up/email": { window: 60, max: 5 },
       "/sign-in/social": { window: 60, max: 10 },
+      "/send-verification-email": { window: 60, max: 3 },
     },
   },
 });
