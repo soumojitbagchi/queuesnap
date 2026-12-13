@@ -20,15 +20,15 @@ export function ExperiencePage({ experience }: { experience: Experience }) {
           <h1>{isBusiness ? <>Better queues.<br />Better days.</> : <>Your time is<br />yours again.</>}</h1>
           <p className="destination-copy">
             {isBusiness
-              ? "A calmer way to manage your outlets, customers and queues, all in one place."
+              ? "Register your business and follow its verification status with your XFlow account."
               : "Join a queue and know where you stand, without spending your day in a waiting room."}
           </p>
           {isBusiness ? <BusinessChoice /> : <CustomerChoice />}
           <div className="availability-note">
             <span className="availability-icon" aria-hidden="true">✳</span>
             <div>
-              <strong>{isBusiness ? "Business experience is on its way" : "Customer experience is on its way"}</strong>
-              <p>{isBusiness ? "Business setup and verification aren’t available yet. Signing in does not grant business access." : "Queue joining isn’t connected yet. When it is, you’ll be able to join from an outlet’s QR code."}</p>
+              <strong>{isBusiness ? "About business review" : "Customer experience is on its way"}</strong>
+              <p>{isBusiness ? "New business registrations are submitted for review. Reviewer tools are not available yet, and business management is not available." : "Queue joining isn’t connected yet. When it is, you’ll be able to join from an outlet’s QR code."}</p>
             </div>
           </div>
           <Link className="back-link" href="/?choose=1"><span aria-hidden="true">←</span> Back to experiences</Link>

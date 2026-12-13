@@ -38,7 +38,7 @@ export function ChoiceCards() {
       <Link className="choice" href="/business" onClick={() => remember("business")}>
         <span className="choice-top"><span className="choice-icon"><ChoiceIcon type="business" /></span><Arrow /></span>
         <span className="choice-title">I run a business</span>
-        <span className="choice-copy">Manage your outlets, customers and queues.</span>
+        <span className="choice-copy">Register your business and check its review status.</span>
         <span className="choice-action">Explore for business <span aria-hidden="true">→</span></span>
       </Link>
       <Link className="choice" href="/customer" onClick={() => remember("customer")}>

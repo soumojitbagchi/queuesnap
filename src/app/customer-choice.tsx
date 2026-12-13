@@ -5,7 +5,7 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
 export function CustomerChoice() {
-  const { data: session, isPending, error } = authClient.useSession();
+  const { data: session, isPending, isRefetching, error, refetch } = authClient.useSession();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
 
@@ -23,7 +23,17 @@ export function CustomerChoice() {
   }
 
   if (isPending) return <div className="customer-choice"><p>Checking your account…</p></div>;
-  if (error) return <div className="customer-choice"><p>Could not check your account. Please refresh and try again.</p><div className="customer-auth-links"><Link href="/customer/guest">Continue as guest</Link></div></div>;
+  if (error) return (
+    <div className="customer-choice">
+      <p role="alert">We couldn&apos;t check your account. Your sign-in status is unknown; try again or open an account page.</p>
+      <div className="customer-auth-links">
+        <button type="button" onClick={() => void refetch()} disabled={isRefetching}>{isRefetching ? "Checking…" : "Try again"}</button>
+        <Link href="/customer/sign-in">Sign in</Link>
+        <Link href="/customer/sign-up">Create an account</Link>
+        <Link href="/customer/guest">Continue as guest</Link>
+      </div>
+    </div>
+  );
 
   return (
     <div className="customer-choice">
