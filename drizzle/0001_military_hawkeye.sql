@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "verifications_one_business_review_idx" ON "verifications" USING btree ("business_id") WHERE "verifications"."type" = 'BUSINESS';

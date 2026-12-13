@@ -8,6 +8,13 @@
       "when": 1796949807176,
       "tag": "0000_natural_hellcat",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797034571736,
+      "tag": "0001_military_hawkeye",
+      "breakpoints": true
     }
   ]
 }

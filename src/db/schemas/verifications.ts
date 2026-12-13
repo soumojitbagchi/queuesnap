@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -43,6 +44,9 @@ export const verifications = pgTable(
   (table) => [
     index("verifications_owner_id_idx").on(table.ownerId),
     index("verifications_business_id_idx").on(table.businessId),
+    uniqueIndex("verifications_one_business_review_idx")
+      .on(table.businessId)
+      .where(sql`${table.type} = 'BUSINESS'`),
     index("verifications_location_id_idx").on(table.locationId),
     index("verifications_status_idx").on(table.status),
     check(
