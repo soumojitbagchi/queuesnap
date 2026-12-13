@@ -38,6 +38,7 @@ export function AuthPage({ mode, experience = "customer" }: { mode: "sign-in" | 
             email,
             password,
             phone: String(form.get("phone") ?? "").trim() || undefined,
+            callbackURL: `${basePath}/verify-email?verified=1`,
           })
         : await authClient.signIn.email({ email, password });
       if (result.error) {
@@ -45,7 +46,7 @@ export function AuthPage({ mode, experience = "customer" }: { mode: "sign-in" | 
           ? "Could not create an account. Check your details or use your original sign-in method."
           : "Could not sign in. Check your details or use your original sign-in method.");
       } else {
-        router.replace(basePath);
+        router.replace(isSignUp ? `${basePath}/verify-email` : basePath);
         router.refresh();
       }
     } catch {
@@ -83,11 +84,11 @@ export function AuthPage({ mode, experience = "customer" }: { mode: "sign-in" | 
         <p className="auth-overline">XFlow for {isBusiness ? "business" : "customers"}</p>
         <h1 id="auth-title">{isBusiness ? (isSignUp ? "Make more time for business." : "Welcome back to business.") : (isSignUp ? "A little more time for you." : "Welcome back.")}</h1>
         <p>{isBusiness ? (isSignUp ? "Create your XFlow account to get started." : "Sign in with your XFlow account to continue.") : (isSignUp ? "Create an account for an easier way to wait." : "Sign in to pick up where you left off.")}</p>
-        {isBusiness && <p>Your XFlow account is shared across experiences. Business setup and verification are not available yet.</p>}
+        {isBusiness && <p>Your XFlow account is shared across experiences.</p>}
       </div>
 
       {error ? <p className="auth-error" role="alert">{error}</p> : !dismissedOAuthError && <Suspense fallback={null}><OAuthError /></Suspense>}
-      <form className="auth-fields" onSubmit={handleSubmit}>
+      <form className="auth-fields" method="post" onSubmit={handleSubmit}>
         {isSignUp && (
           <div className="auth-field">
             <label htmlFor="name">Full name</label>
