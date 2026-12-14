@@ -13,7 +13,7 @@ function VerificationContent({ experience }: { experience: "customer" | "busines
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const verificationError = searchParams.has("error");
-  const verified = searchParams.has("verified") && !verificationError;
+  const verificationCallback = searchParams.has("verified") && !verificationError;
 
   async function handleResend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,13 +41,13 @@ function VerificationContent({ experience }: { experience: "customer" | "busines
       <div className="auth-intro">
         <span className="auth-mark" aria-hidden="true">✳</span>
         <p className="auth-overline">XFlow for {experience}</p>
-        <h1 id="verification-title">{verified ? "Email verification complete." : "Check your email."}</h1>
-        <p>{verified ? "You can continue to XFlow." : "If you have just signed up, check your inbox for a verification link. The link expires after one hour."}</p>
+        <h1 id="verification-title">Check your email.</h1>
+        <p>{verificationCallback ? "Sign in to check your account’s verification status." : "If you have just signed up, check your inbox for a verification link. The link expires after one hour."}</p>
       </div>
       {verificationError && <p className="auth-error" role="alert">This verification link is invalid or has expired. Request a new one below.</p>}
       {error && <p className="auth-error" role="alert">{error}</p>}
       {sent && <p role="status">If this address has an unverified account, a verification email has been sent. Check your inbox and spam folder.</p>}
-      {!verified && !session?.user.emailVerified && (
+      {!session?.user.emailVerified && (
         <form className="auth-fields" method="post" onSubmit={handleResend}>
           <div className="auth-field">
             <label htmlFor="verification-email">Email address</label>
