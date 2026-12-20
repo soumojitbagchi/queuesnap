@@ -40,7 +40,7 @@ export function CustomerChoice() {
       {session ? (
         <>
           <p>Signed in as {session.user.name}.</p>
-          <div className="customer-auth-links"><button type="button" onClick={signOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></div>
+          <div className="customer-auth-links"><Link href="/customer/guest">Find outlets</Link><button type="button" onClick={signOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button></div>
           {signOutError && <p className="auth-error" role="alert">Could not sign out. Please try again.</p>}
         </>
       ) : (
