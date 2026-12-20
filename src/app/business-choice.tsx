@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/app/loading-skeleton";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -124,7 +125,7 @@ export function BusinessChoice() {
     }
   }
 
-  if (isPending) return <div className="customer-choice"><p role="status">Checking your account…</p></div>;
+  if (isPending) return <div className="customer-choice"><LoadingSkeleton variant="compact" label="Checking your account…" /></div>;
   if (error) return (
     <div className="customer-choice">
       <p role="alert">We couldn&apos;t check your account. Your sign-in status is unknown; try again or open an account page.</p>
@@ -158,7 +159,7 @@ export function BusinessChoice() {
             <section className="business-panel" aria-labelledby="businesses-heading">
               <h2 id="businesses-heading">Your businesses</h2>
               {submitted && <p className="business-success" role="status">Business registered. Refresh the list to see its review status.</p>}
-              {currentList.state === "loading" && <p role="status">Loading your businesses…</p>}
+              {currentList.state === "loading" && <LoadingSkeleton variant="list" label="Loading your businesses…" />}
               {currentList.state === "error" && <><p role="alert">{currentList.message}</p><button type="button" className="business-secondary" onClick={() => setReload((current) => current + 1)}>Try again</button></>}
               {currentList.state === "ready" && (
                 <>

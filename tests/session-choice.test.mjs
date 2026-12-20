@@ -21,6 +21,8 @@ function loadChoice(file, authClient) {
   componentModule.filename = filename;
   componentModule.require = (id) => {
     if (id === "@/lib/auth-client") return { authClient };
+    if (id === "@/app/loading-skeleton") return { LoadingSkeleton: ({ label }) => React.createElement("p", { role: "status" }, label) };
+    if (id === "./outlet-setup") return { OutletSetup: () => null };
     if (id === "next/link") return { __esModule: true, default: ({ children, ...props }) => React.createElement("a", props, children) };
     return require(id);
   };

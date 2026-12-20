@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingSkeleton } from "@/app/loading-skeleton";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
@@ -76,7 +78,7 @@ export function ExperienceChooser() {
 
   return (
     <>
-      {preference === "choose" ? <ChoiceCards /> : <div className="choice-loading" role="status">Finding your experience…</div>}
+      {preference === "choose" ? <ChoiceCards /> : <div className="choice-loading"><LoadingSkeleton variant="compact" label="Finding your experience…" /></div>}
       <noscript><style>{".choice-loading { display: none; }"}</style><ChoiceCards /></noscript>
     </>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/app/loading-skeleton";
 import { useEffect, useState } from "react";
 
 type Service = { id: string; name: string; description: string | null; price: string; durationMinutes: number };
@@ -17,7 +18,7 @@ export function OutletDetails({ id }: { id: string }) {
       .catch(() => { if (!controller.signal.aborted) setState({ kind: "error" }); });
     return () => controller.abort();
   }, [id, attempt]);
-  if (state.kind === "loading") return <p role="status">Loading outlet details…</p>;
+  if (state.kind === "loading") return <LoadingSkeleton variant="details" label="Loading outlet details…" />;
   if (state.kind === "unavailable") return <div className="outlet-message"><h1>Outlet unavailable</h1><p>This outlet could not be found or is not available to view.</p></div>;
   if (state.kind === "error") return <div className="outlet-message" role="alert"><p>We couldn’t load this outlet. Please try again.</p><button type="button" className="business-secondary" onClick={() => { setState({ kind: "loading" }); setAttempt(n => n + 1); }}>Try again</button></div>;
   const { outlet } = state;

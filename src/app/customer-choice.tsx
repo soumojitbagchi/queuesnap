@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/app/loading-skeleton";
 import Link from "next/link";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -22,7 +23,7 @@ export function CustomerChoice() {
     }
   }
 
-  if (isPending) return <div className="customer-choice"><p>Checking your account…</p></div>;
+  if (isPending) return <div className="customer-choice"><LoadingSkeleton variant="compact" label="Checking your account…" /></div>;
   if (error) return (
     <div className="customer-choice">
       <p role="alert">We couldn&apos;t check your account. Your sign-in status is unknown; try again or open an account page.</p>

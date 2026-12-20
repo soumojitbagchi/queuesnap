@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LoadingSkeleton } from "@/app/loading-skeleton";
 import Link from "next/link";
 import { distanceKm } from "@/lib/distance";
 import { OutletMap } from "./outlet-map";
@@ -36,7 +37,7 @@ export function OutletList() {
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
     );
   }
-  if (result.state === "loading") return <p role="status">Finding outlets…</p>;
+  if (result.state === "loading") return <LoadingSkeleton variant="discovery" label="Finding outlets…" />;
   if (result.state === "error") return <div role="alert"><p>We couldn’t load outlets. Please try again.</p><button className="business-secondary" onClick={() => { setResult({ state: "loading" }); setAttempt(n => n + 1); }}>Try again</button></div>;
   const outlets = position ? [...result.outlets].sort((a, b) => distanceKm(position, a) - distanceKm(position, b)) : result.outlets;
   return <>
