@@ -25,6 +25,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 Set these variables in your deployment environment or a local `.env.local` (never commit credentials):
 
 - `Database_Url`: Neon database connection URL.
+- `NEON_IPV4_ONLY`: optional; set to `true` if this machine has unreliable IPv6 connectivity to Neon. This affects database HTTP requests only. Restart the development server after changing it.
 - `BETTER_AUTH_URL_main` and `BETTER_AUTH_URL_backup`: allowed application origins, for example `http://localhost:3000` and `http://localhost:3001` locally. Set at least one. Better Auth uses the request's configured origin, with the main origin as its default when set.
 - `BETTER_AUTH_SECRET`: a long, random authentication secret.
 - `google_clienet_id` and `google_clienet_secret`: Google OAuth credentials (the spelling matches the existing application configuration).
@@ -53,3 +54,15 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Local outlet discovery samples
+
+Set `DISCOVERY_SAMPLE_OUTLETS=true` in `.env.local` and restart the development server to show clearly labelled fictional sample outlets in the discovery list. Samples are returned only in development mode; they are not approved businesses and cannot be used for directions or joining. Remove the setting or set it to `false` to hide them.
+
+## Outlet map configuration
+
+Set `NEXT_PUBLIC_MAP_STYLE_URL` to an approved MapLibre-compatible style URL for the selected tile provider. Without it, development uses MapLibre demo tiles for preview only (limited coverage and detail); production shows a map-unavailable message while preserving the outlet list. Map requests go directly to the configured map provider, which can observe the viewed area. Choose a provider and verify its attribution, usage limits, privacy terms, and production suitability before deployment.
+
+## Place search
+
+In development, explicit place searches use the public Photon demonstration service (`https://photon.komoot.io/api/`), which can throttle requests and has no availability guarantee. Search text is sent directly from the browser to that provider on submission. Production requires `NEXT_PUBLIC_GEOCODER_URL` to point to a suitable HTTPS Photon-compatible endpoint with browser CORS support; set it at build time and review the provider’s privacy, attribution, usage and service terms. Never put secret keys in a `NEXT_PUBLIC_` value. Search is not autocomplete, and selecting a place sorts only the outlets already loaded rather than performing a complete radius query.
