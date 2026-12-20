@@ -6,17 +6,21 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "predev": "node scripts/prepare-maplibre.mjs",
+    "prebuild": "node scripts/prepare-maplibre.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
     "better-auth": "^1.7.30",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
+    "maplibre-gl": "^6.23.0",
     "next": "16.5.1",
     "nodemailer": "^10.6.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "undici": "^8.14.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
