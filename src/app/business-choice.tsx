@@ -170,6 +170,7 @@ export function BusinessChoice() {
                           <strong>{business.name}</strong>
                           <span>Status: {label(business.status)}</span>
                           <span>Verification: {business.verificationStatus === null ? "Unavailable" : label(business.verificationStatus)}</span>
+                          <Link className="business-dashboard-link" href={`/business/${encodeURIComponent(business.id)}`}>Open dashboard <span aria-hidden="true">→</span></Link>
                         </li>
                       ))}
                     </ul>

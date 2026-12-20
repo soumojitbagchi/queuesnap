@@ -28,7 +28,7 @@ export function ExperiencePage({ experience }: { experience: Experience }) {
             <span className="availability-icon" aria-hidden="true">✳</span>
             <div>
               <strong>{isBusiness ? "About business review" : "Customer experience is on its way"}</strong>
-              <p>{isBusiness ? "New business registrations are submitted for review. Reviewer tools are not available yet, and business management is not available." : "Queue joining isn’t connected yet. When it is, you’ll be able to join from an outlet’s QR code."}</p>
+              <p>{isBusiness ? "Business and outlet registrations are submitted for review. You can add outlets while your business is under review; reviewer tools are not available yet." : "Queue joining isn’t connected yet. When it is, you’ll be able to join from an outlet’s QR code."}</p>
             </div>
           </div>
           <Link className="back-link" href="/?choose=1"><span aria-hidden="true">←</span> Back to experiences</Link>
