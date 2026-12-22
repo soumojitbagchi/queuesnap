@@ -354,3 +354,49 @@ h1 { margin: 0; font-size: clamp(36px, 4.2vw, 58px); font-weight: 580; letter-sp
 @keyframes skeleton-pulse { from { opacity: .62; } to { opacity: 1; } }
 @media (max-width: 700px) { .skeleton-columns { grid-template-columns: 1fr; }.skeleton-map { height: 250px; }.skeleton-aside { min-height: 120px; } }
 @media (prefers-reduced-motion: reduce) { .skeleton-bar { animation: none; } }
+
+/* Outlet discovery cards and location controls */
+.discovery-context { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding: 21px 24px; border: 1px solid #d9e8e1; border-radius: 14px; background: #edf5f0; }
+.discovery-context-label { display: block; color: #53776b; font-size: 12px; font-weight: 650; margin-bottom: 5px; }
+.discovery-context strong { display: block; color: #163c32; font-size: 17px; overflow-wrap: anywhere; }
+.discovery-context p { margin: 5px 0 0; color: #536e65; font-size: 13px; line-height: 1.45; }
+.discovery-clear { padding: 10px 4px; background: transparent; border: 0; color: var(--teal); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.discovery-clear:focus-visible, .discovery-card-actions button:focus-visible, .discovery-radius select:focus-visible { outline: 3px solid #238b81; outline-offset: 3px; }
+.discovery-radius { display: grid; gap: 7px; color: #31594d; font-size: 12px; font-weight: 700; min-width: 150px; }
+.discovery-radius select { min-height: 42px; border: 1px solid #bbd2c7; border-radius: 8px; background: white; color: #1c3b32; font: inherit; padding: 0 30px 0 12px; }
+.discovery-results-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 36px 0 18px; }
+.discovery-results-heading h3, .discovery-map-heading h3 { margin: 0; color: #203830; font-size: 22px; letter-spacing: -.03em; }
+.discovery-results-heading p, .discovery-map-heading p { color: #6b7e76; font-size: 13px; margin: 5px 0 0; }
+.discovery-results { grid-template-columns: minmax(0, 1.22fr) minmax(320px, .85fr); gap: 25px; }
+.discovery-results .discovery-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; max-height: none; overflow: visible; }
+.discovery-results .discovery-list li { padding: 0; overflow: hidden; border-color: #e0e9e5; border-radius: 15px; }
+.discovery-card-art { height: 126px; display: grid; place-items: center; color: #3b806c; background: #e5f0e8; }
+.discovery-list li:nth-child(3n+2) .discovery-card-art { background: #e8eff2; color: #547e87; }
+.discovery-list li:nth-child(3n) .discovery-card-art { background: #f2ece3; color: #98785c; }
+.discovery-card-art svg { width: 57px; height: 57px; }
+.discovery-card-body { padding: 17px; }
+.discovery-card-top { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.discovery-card-top .discovery-business { color: #617b70; font-size: 11px; font-weight: 650; letter-spacing: 0; text-transform: none; line-height: 1.4; overflow-wrap: anywhere; }
+.discovery-distance { flex: none; padding: 4px 7px; color: #1b6a52; background: #edf6ee; border-radius: 6px; font-size: 11px; font-weight: 750; }
+.discovery-list .discovery-card-body h4 { color: #1d3029; font-size: 17px; letter-spacing: -.025em; line-height: 1.25; margin: 9px 0 7px; }
+.discovery-list .discovery-card-body h4 a { display: inline; margin: 0; color: inherit; }
+.discovery-list .discovery-card-address { margin: 0; min-height: 36px; color: #718078; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.discovery-list .discovery-sample { margin: 8px 0 0; color: #87613c; font-size: 11px; font-weight: 700; }
+.discovery-card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #edf1ee; margin-top: 15px; padding-top: 12px; }
+.discovery-list .discovery-card-actions a { margin: 0; font-size: 12px; }
+.discovery-card-actions button { padding: 5px 0; background: transparent; border: 0; color: #587168; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.discovery-card-actions button[aria-pressed="true"] { color: #17645e; text-decoration: underline; text-underline-offset: 3px; }
+.discovery-map-column { position: sticky; top: 18px; min-width: 0; }
+.discovery-map-heading { margin: 0 0 12px; }.discovery-map-heading h3 { font-size: 16px; }
+.discovery-map-note { color: #718078; font-size: 11px; line-height: 1.5; }
+.discovery-empty { padding: 28px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.discovery-empty h4 { margin: 0; font-size: 17px; }.discovery-empty p { color: var(--muted); line-height: 1.5; }
+@media (max-width: 900px) { .discovery-results { grid-template-columns: 1fr; }.discovery-map-column { position: static; }.discovery-results .outlet-map-wrap, .discovery-results .outlet-map-message { height: 360px; } }
+@media (max-width: 520px) { .discovery-context { align-items: stretch; flex-direction: column; padding: 18px; }.discovery-radius { width: 100%; }.discovery-results .discovery-list { grid-template-columns: 1fr; }.discovery-card-art { height: 144px; }.discovery-results .outlet-map-wrap, .discovery-results .outlet-map-message { height: 300px; } }
+.discovery-shell .discovery-section { margin-top: 12px; }
+.discovery-heading h1 { margin: 8px 0 0; font-size: clamp(30px, 4vw, 42px); }
+.discovery-list .discovery-card-services { margin: 8px 0 0; color: #4d7163; font-size: 12px; line-height: 1.45; }
+.discovery-pages { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 22px; font-size: 13px; color: var(--muted); }
+.discovery-tools .unified-search { flex: 1 1 480px; max-width: none; }
+.unified-search-options { max-width: 620px; }
+.unified-search-options .place-results span { color: var(--muted); font-size: 12px; }

@@ -4,14 +4,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { parsePlaces, type Place } from "@/lib/place-search";
 
 const endpoint = process.env.NEXT_PUBLIC_GEOCODER_URL || (process.env.NODE_ENV === "development" ? "https://photon.komoot.io/api/" : "");
-export type SearchOutlet = { id: string; name: string; business: string; city: string; address: string };
+type Props = { onChoosePlace: (place: Place) => void; onSearchText: (query: string) => void; onChooseService: (query: string) => void };
 
-type Props = { outlets: SearchOutlet[]; onChoosePlace: (place: Place) => void; onChooseOutlet: (id: string) => void };
-
-export function PlaceSearch({ outlets, onChoosePlace, onChooseOutlet }: Props) {
+export function PlaceSearch({ onChoosePlace, onSearchText, onChooseService }: Props) {
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
-  const [matches, setMatches] = useState<SearchOutlet[]>([]);
+  const [choice, setChoice] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const controller = useRef<AbortController | null>(null);
@@ -20,34 +18,42 @@ export function PlaceSearch({ outlets, onChoosePlace, onChooseOutlet }: Props) {
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = query.trim();
-    setPlaces([]);
-    setMatches([]);
-    setMessage("");
-    if (value.length < 3 || value.length > 160) { setMessage("Enter at least 3 characters, up to 160."); return; }
-    const local = outlets.filter(outlet => `${outlet.name} ${outlet.business} ${outlet.city} ${outlet.address}`.toLowerCase().includes(value.toLowerCase()));
-    setMatches(local);
-    if (!endpoint) { setMessage("Place search is not configured. Listed outlet matches are shown below."); return; }
-    controller.current?.abort();
-    const request = new AbortController();
-    controller.current = request;
-    setPending(true);
-    try {
-      const url = new URL(endpoint);
-      url.searchParams.set("q", value);
-      url.searchParams.set("limit", "5");
-      const response = await fetch(url, { signal: request.signal, credentials: "omit" });
-      if (!response.ok) throw new Error("Search failed");
-      const found = parsePlaces(await response.json());
-      if (request.signal.aborted) return;
-      setPlaces(found);
-      if (!found.length && !local.length) setMessage("No matching outlets or places found. Try another search.");
-    } catch {
-      if (!request.signal.aborted) setMessage("Place search is unavailable. You can still select any listed outlet matches.");
-    } finally {
-      if (!request.signal.aborted) setPending(false);
+    controller.current?.abort(); setPlaces([]); setChoice(""); setMessage("");
+    if (value.length < 2 || value.length > 100) { setMessage("Enter between 2 and 100 characters."); return; }
+    const request = new AbortController(); controller.current = request; setPending(true);
+    const lookup = async (url: string) => { const response = await fetch(url, { signal: request.signal, credentials: "omit" }); if (!response.ok) throw new Error(); return response.json(); };
+    const geocoder = endpoint ? (async () => {
+      const provider = new AbortController();
+      const abort = () => provider.abort();
+      request.signal.addEventListener("abort", abort, { once: true });
+      const timeout = setTimeout(abort, 4000);
+      try {
+        const url = new URL(endpoint); url.searchParams.set("q", value); url.searchParams.set("limit", "5");
+        const response = await fetch(url, { signal: provider.signal, credentials: "omit" });
+        if (!response.ok) throw new Error();
+        return parsePlaces(await response.json());
+      } finally { clearTimeout(timeout); request.signal.removeEventListener("abort", abort); }
+    })() : Promise.resolve([] as Place[]);
+    const [services, addresses, locationResults] = await Promise.allSettled([
+      lookup(`/api/outlets?q=${encodeURIComponent(value)}`),
+      lookup(`/api/outlets?location=${encodeURIComponent(value)}`),
+      geocoder,
+    ]);
+    if (request.signal.aborted) return;
+    setPending(false);
+    const serviceFound = services.status === "fulfilled" && Array.isArray(services.value.outlets) && services.value.outlets.length > 0;
+    const addressFound = addresses.status === "fulfilled" && Array.isArray(addresses.value.outlets) && addresses.value.outlets.length > 0;
+    const found = locationResults.status === "fulfilled" ? locationResults.value : [];
+    const exactPlace = found.find(place => place.label.split(",")[0].trim().toLowerCase() === value.toLowerCase());
+    if (services.status === "fulfilled" && addresses.status === "fulfilled") {
+      if (serviceFound && !addressFound && !exactPlace) { onChooseService(value); return; }
+      if (addressFound && !serviceFound) { if (exactPlace) onChoosePlace(exactPlace); else onSearchText(value); return; }
+      if (!serviceFound && !addressFound && exactPlace) { onChoosePlace(exactPlace); return; }
     }
+    setPlaces(found); setChoice(value);
+    if (services.status === "rejected" || addresses.status === "rejected") setMessage("Search could not check all outlets. Choose how to search or try again.");
+    else if (!serviceFound && !addressFound && !found.length) setMessage("No exact match found. Try another search or choose how to search.");
+    else setMessage("Choose a matching place or search for the service.");
   }
-
-  function clearResults() { setPlaces([]); setMatches([]); }
-  return <div className="place-search"><form onSubmit={search}><label htmlFor="place-query">Find a place or outlet</label><div className="discovery-search-row"><input id="place-query" type="search" autoComplete="off" maxLength={160} value={query} onChange={event => { controller.current?.abort(); setPending(false); setQuery(event.target.value); clearResults(); setMessage(""); }} placeholder="City, address or outlet" /><button type="submit" className="business-secondary" disabled={pending}>{pending ? "Searching…" : "Search"}</button></div><small>Search checks listed outlets and sends your query to the place search provider.</small></form>{pending && <p role="status">Searching for places…</p>}{message && <p role="status">{message}</p>}{matches.length > 0 && <div><p className="search-group-label">Listed outlets</p><ul className="place-results" aria-label="Matching outlets">{matches.map(outlet => <li key={outlet.id}><button type="button" onClick={() => { controller.current?.abort(); setPending(false); onChooseOutlet(outlet.id); setQuery(outlet.name); clearResults(); setMessage("Outlet selected on the map."); }}>{outlet.name} <span> · {outlet.city}</span></button></li>)}</ul></div>}{places.length > 0 && <div><p className="search-group-label">Places</p><ul className="place-results" aria-label="Place search results">{places.map(place => <li key={place.id}><button type="button" onClick={() => { onChoosePlace(place); setQuery(place.label); clearResults(); setMessage("Location selected. Outlets are sorted by distance."); }}>{place.label}</button></li>)}</ul></div>}<small>Place data: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a></small></div>;
+  return <div className="place-search unified-search"><form onSubmit={search}><label htmlFor="place-query">Search services or locations</label><div className="discovery-search-row"><input id="place-query" type="search" autoComplete="off" maxLength={100} value={query} onChange={event => { controller.current?.abort(); setPending(false); setQuery(event.target.value); setChoice(""); setPlaces([]); setMessage(""); }} placeholder="Try haircut or Barasat" /><button type="submit" className="business-secondary" disabled={pending}>{pending ? "Searching…" : "Search"}</button></div><small>Searches outlets; your query may also be sent to the place search provider.</small></form>{pending && <p role="status">Searching…</p>}{message && <p role="status">{message}</p>}{choice && <div className="unified-search-options"><ul className="place-results" aria-label="Search choices">{places.map(place => <li key={place.id}><button type="button" onClick={() => { onChoosePlace(place); setChoice(""); setPlaces([]); setMessage(""); }}>{place.label} <span> · Place</span></button></li>)}<li><button type="button" onClick={() => { onSearchText(choice); setChoice(""); setPlaces([]); setMessage(""); }}>Search outlet addresses for “{choice}”</button></li><li><button type="button" onClick={() => { onChooseService(choice); setChoice(""); setPlaces([]); setMessage(""); }}>Find “{choice}” as a service or business</button></li></ul></div>}<small>Place data: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a></small></div>;
 }
