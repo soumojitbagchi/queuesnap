@@ -113,6 +113,7 @@ export function AuthPage({ mode, experience = "customer" }: { mode: "sign-in" | 
           {pending ? "Please wait…" : isSignUp ? "Create account" : "Sign in"}
         </button>
       </form>
+      {!isSignUp && <p className="auth-alternate"><Link href={`${basePath}/forgot-password`}>Forgot password?</Link> · <Link href={`${basePath}/verify-email`}>Verify email</Link></p>}
 
       <div className="auth-divider"><span />or<span /></div>
       <button className="auth-google" type="button" disabled={pending} onClick={handleGoogle}>

@@ -8,7 +8,7 @@ function requiredEnv(name: string): string {
   return value;
 }
 
-export async function sendVerificationEmail(email: string, url: string) {
+async function sendAccountEmail(email: string, subject: string, text: string) {
   const host = requiredEnv("SMTP_HOST");
   const port = Number(requiredEnv("SMTP_PORT"));
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -30,7 +30,15 @@ export async function sendVerificationEmail(email: string, url: string) {
   await transport.sendMail({
     from: requiredEnv("SMTP_FROM"),
     to: email,
-    subject: "Verify your XFlow email address",
-    text: `Verify your email address by opening this link:\n\n${url}\n\nThis link expires in one hour. If you didn't create an account, you can ignore this email.`,
+    subject,
+    text,
   });
+}
+
+export async function sendVerificationEmail(email: string, url: string) {
+  return sendAccountEmail(email, "Verify your XFlow email address", `Verify your email address by opening this link:\n\n${url}\n\nThis link expires in one hour. If you didn't create an account, you can ignore this email.`);
+}
+
+export async function sendPasswordResetEmail(email: string, url: string) {
+  return sendAccountEmail(email, "Reset your XFlow password", `Reset your password by opening this link:\n\n${url}\n\nThis link expires in one hour. If you did not request a reset, you can ignore this email.`);
 }

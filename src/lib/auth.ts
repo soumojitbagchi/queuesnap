@@ -1,8 +1,10 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { after } from "next/server";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { sendVerificationEmail } from "@/lib/mail";
+import { sendPasswordResetEmail, sendVerificationEmail } from "@/lib/mail";
 import { accounts, authVerifications, rateLimits, sessions, users } from "@/db/schema";
 
 function requiredEnv(name: string): string {
@@ -38,7 +40,20 @@ export const auth = betterAuth({
       phone: { type: "string", required: false },
     },
   },
-  emailAndPassword: { enabled: true, requireEmailVerification: false },
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      after(async () => {
+        try {
+          const [credential] = await db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.userId, user.id), eq(accounts.providerId, "credential"))).limit(1);
+          if (credential) await sendPasswordResetEmail(user.email, url);
+        } catch { console.error("Password reset email could not be sent."); }
+      });
+    },
+  },
   emailVerification: {
     sendOnSignUp: true,
     expiresIn: 60 * 60,
@@ -59,6 +74,8 @@ export const auth = betterAuth({
       "/sign-up/email": { window: 60, max: 5 },
       "/sign-in/social": { window: 60, max: 10 },
       "/send-verification-email": { window: 60, max: 3 },
+      "/request-password-reset": { window: 60, max: 3 },
+      "/reset-password": { window: 60, max: 10 },
     },
   },
 });
