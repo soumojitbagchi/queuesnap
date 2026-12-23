@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  uniqueIndex,
   integer,
   numeric,
   pgTable,
@@ -36,6 +37,7 @@ export const services = pgTable(
   },
   (table) => [
     index("services_location_id_idx").on(table.locationId),
+    uniqueIndex("services_id_location_unique").on(table.id, table.locationId),
     check("services_price_nonnegative_check", sql`${table.price} >= 0`),
     check(
       "services_duration_positive_check",

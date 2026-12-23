@@ -15,6 +15,13 @@
       "when": 1797034571736,
       "tag": "0001_military_hawkeye",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797965767874,
+      "tag": "0002_organic_mandarin",
+      "breakpoints": true
     }
   ]
 }

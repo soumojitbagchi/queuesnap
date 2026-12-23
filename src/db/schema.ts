@@ -10,3 +10,4 @@ export * from "./schemas/services";
 export * from "./schemas/staff";
 export * from "./schemas/users";
 export * from "./schemas/verifications";
+export * from "./schemas/queues";
