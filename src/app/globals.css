@@ -400,3 +400,41 @@ h1 { margin: 0; font-size: clamp(36px, 4.2vw, 58px); font-weight: 580; letter-sp
 .discovery-tools .unified-search { flex: 1 1 480px; max-width: none; }
 .unified-search-options { max-width: 620px; }
 .unified-search-options .place-results span { color: var(--muted); font-size: 12px; }
+.search-suggestions { position: absolute; z-index: 10; top: 70px; left: 0; right: 0; max-height: 320px; overflow-y: auto; box-shadow: 0 12px 28px #1b40301c; }
+.search-suggestions button { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+.search-suggestions button span { flex: none; color: #60776c; font-size: 12px; }
+.suggestion-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+.qr-scanner { margin: 0 0 22px; }
+.qr-open { min-height: 44px; }
+.qr-panel { max-width: 620px; padding: 22px; border: 1px solid #d4e4dc; border-radius: 14px; background: #fff; }
+.qr-panel[hidden] { display: none; }
+.qr-heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.qr-heading h2 { margin: 0; font-size: 19px; letter-spacing: -.02em; }
+.qr-heading p, .qr-panel > p, .qr-result p { margin: 7px 0 14px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.qr-close { width: 40px; height: 40px; flex: none; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--ink); font-size: 25px; line-height: 1; cursor: pointer; }
+.qr-close:focus-visible, .qr-file:focus-within { outline: 3px solid #238b81; outline-offset: 3px; }
+.qr-reader:not(:empty) { margin: 14px 0; overflow: hidden; border-radius: 10px; background: #e6efea; }
+.qr-reader video { display: block; max-width: 100%; }
+.qr-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.qr-file { position: relative; display: inline-flex; justify-content: center; align-items: center; min-height: 44px; cursor: pointer; }
+.qr-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.qr-file.is-disabled { opacity: .55; cursor: not-allowed; }.qr-file.is-disabled input { cursor: not-allowed; }
+.qr-result { padding: 15px; margin-top: 16px; border-radius: 10px; background: #eef7f1; overflow: hidden; }
+.qr-result pre { max-height: 150px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 12px; }
+.queue-join h2 { margin-top: 0; }
+.queue-join .owner-outlet-form { margin-top: 18px; }
+.queue-join .owner-outlet-form select { width: 100%; min-height: 44px; border: 1px solid #cbdcd5; border-radius: 8px; padding: 0 10px; background: #fff; }
+.queue-availability { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.queue-tickets { display: grid; gap: 10px; margin: 18px 0; }.queue-tickets h3 { font-size: 15px; margin: 0; }
+.queue-ticket { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: white; font-size: 13px; }.queue-ticket span { color: var(--muted); }.queue-ticket button { justify-self: start; }
+.owner-queue { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.owner-queue summary { color: var(--teal); font-weight: 700; cursor: pointer; }
+.owner-queue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.owner-queue-list { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
+.owner-queue-list li { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 13px; }
+.owner-queue-list span { color: var(--muted); }.owner-queue-list button { justify-self: start; }
+.customer-ticket-list { display: grid; gap: 12px; list-style: none; margin: 25px 0; padding: 0; }
+.customer-ticket-list li, .customer-ticket { display: grid; gap: 10px; max-width: 550px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+.customer-ticket-list span { color: var(--muted); }.customer-ticket-list a { color: var(--teal); font-weight: 700; }.customer-ticket p { margin: 0; }.customer-ticket button { justify-self: start; }
+.customer-account { max-width: 600px; }.customer-account > p { color: var(--muted); }.customer-account a { color: var(--teal); font-weight: 700; }.customer-account form { margin: 25px 0; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: white; }.customer-account h2 { margin: 0; font-size: 20px; }.customer-account form p { color: var(--muted); font-size: 13px; }

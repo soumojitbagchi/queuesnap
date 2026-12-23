@@ -51,3 +51,61 @@ test("unified search distinguishes services and locations and offers ambiguous c
     for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
   }
 });
+
+test("suggestions wait for typing, reuse recent results and apply the selected service", async () => {
+  const dom = new JSDOM("<!doctype html><div id=app></div>", { url: "http://localhost" });
+  const previous = { window: globalThis.window, document: globalThis.document, fetch: globalThis.fetch, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT };
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true });
+  const requests = [], calls = [];
+  globalThis.fetch = async url => { requests.push(String(url)); return { ok: true, json: async () => ({ suggestions: [{ kind: "service", label: "Haircut" }, { kind: "area", label: "Hairford" }] }) }; };
+  const root = createRoot(dom.window.document.getElementById("app"));
+  try {
+    await act(() => root.render(React.createElement(loadComponent(), { onChooseService: q => calls.push(["service", q]), onSearchText: q => calls.push(["area", q]), onChoosePlace: () => {} })));
+    const input = dom.window.document.querySelector('input[type="search"]');
+    const change = async value => act(() => { Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set.call(input, value); input[Object.keys(input).find(key => key.startsWith("__reactProps$"))].onChange({ target: input }); });
+    await change("ha"); await act(async () => { await new Promise(resolve => setTimeout(resolve, 500)); }); assert.equal(requests.length, 0);
+    await change("hair"); assert.equal(requests.length, 0);
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 520)); });
+    assert.equal(requests.length, 1); assert.match(requests[0], /suggestions\?q=hair/);
+    const list = dom.window.document.querySelector('[aria-label="Suggested services and areas"]');
+    assert.ok(list); assert.match(list.textContent, /Haircut/);
+    let prevented = false;
+    await act(() => input[Object.keys(input).find(key => key.startsWith("__reactProps$"))].onKeyDown({ key: "ArrowDown", preventDefault: () => { prevented = true; } }));
+    assert.equal(prevented, true);
+    assert.equal(dom.window.document.activeElement, list.querySelector("button"));
+    await act(() => list.querySelector("button").click());
+    assert.deepEqual(calls, [["service", "Haircut"]]);
+    await change("hairx"); await change("hair");
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 520)); });
+    assert.equal(requests.length, 1, "recent suggestions should come from cache");
+  } finally {
+    await act(() => root.unmount()); dom.window.close();
+    for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
+  }
+});
+
+test("outdated suggestions are cancelled and cannot overwrite a newer query", async () => {
+  const dom = new JSDOM("<!doctype html><div id=app></div>", { url: "http://localhost" });
+  const previous = { window: globalThis.window, document: globalThis.document, fetch: globalThis.fetch, IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT };
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true });
+  const pending = [];
+  globalThis.fetch = (url, options) => new Promise(resolve => pending.push({ url: String(url), signal: options.signal, resolve }));
+  const root = createRoot(dom.window.document.getElementById("app"));
+  try {
+    await act(() => root.render(React.createElement(loadComponent(), { onChooseService: () => {}, onSearchText: () => {}, onChoosePlace: () => {} })));
+    const input = dom.window.document.querySelector('input[type="search"]');
+    const change = async value => act(() => { Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set.call(input, value); input[Object.keys(input).find(key => key.startsWith("__reactProps$"))].onChange({ target: input }); });
+    await change("hair"); await act(async () => { await new Promise(resolve => setTimeout(resolve, 500)); });
+    assert.equal(pending.length, 1);
+    await change("bar"); assert.equal(pending[0].signal.aborted, true);
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 500)); });
+    assert.equal(pending.length, 2);
+    await act(async () => pending[1].resolve({ ok: true, json: async () => ({ suggestions: [{ kind: "area", label: "Barasat" }] }) }));
+    await act(async () => pending[0].resolve({ ok: true, json: async () => ({ suggestions: [{ kind: "service", label: "Haircut" }] }) }));
+    const list = dom.window.document.querySelector('[aria-label="Suggested services and areas"]');
+    assert.match(list.textContent, /Barasat/); assert.doesNotMatch(list.textContent, /Haircut/);
+  } finally {
+    await act(() => root.unmount()); dom.window.close();
+    for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
+  }
+});
