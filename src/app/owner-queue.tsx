@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Ticket = { id: string; number: number; name: string; phone: string; service: string; status: string; preferredStaff: string | null; assignedStaff: string | null };
 type Queue = { accepting: boolean; tickets: Ticket[]; staff: { id: string; name: string }[] };
@@ -10,12 +10,15 @@ export function OwnerQueue({ businessId, outletId }: { businessId: string; outle
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [staffId, setStaffId] = useState("");
+  const requestVersion = useRef(0);
   const url = `/api/businesses/${encodeURIComponent(businessId)}/outlets/${encodeURIComponent(outletId)}/queue`;
   const refresh = useCallback(async (signal?: AbortSignal) => {
-    try { const response = await fetch(url, { cache: "no-store", signal }); if (!response.ok) throw new Error(); const data = await response.json(); if (!data.queue || !Array.isArray(data.queue.tickets) || !Array.isArray(data.queue.staff)) throw new Error(); if (!signal?.aborted) { setQueue(data.queue); setError(""); } }
-    catch { if (!signal?.aborted) setError("Could not load the queue. Try again."); }
+    const version = ++requestVersion.current;
+    const current = () => !signal?.aborted && version === requestVersion.current;
+    try { const response = await fetch(url, { cache: "no-store", signal }); if (!response.ok) throw new Error(); const data = await response.json(); if (!data.queue || !Array.isArray(data.queue.tickets) || !Array.isArray(data.queue.staff)) throw new Error(); if (current()) { setQueue(data.queue); setError(""); } }
+    catch { if (current()) setError("Could not load the queue. Try again."); }
   }, [url]);
-  useEffect(() => { if (!open) return; const controller = new AbortController(); void refresh(controller.signal); const timer = setInterval(() => void refresh(controller.signal), 15000); return () => { clearInterval(timer); controller.abort(); }; }, [open, refresh]);
+  useEffect(() => { if (!open) return; const controller = new AbortController(); const versionRef = requestVersion; void refresh(controller.signal); const timer = setInterval(() => void refresh(controller.signal), 15000); return () => { versionRef.current++; clearInterval(timer); controller.abort(); }; }, [open, refresh]);
   async function action(action: "open" | "close" | "call" | "complete" | "no_show", ticketId?: string) {
     if (busy) return; setBusy(true); setError("");
     try { const response = await fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(action === "call" ? { action, staffId: staffId || null } : ticketId ? { action, ticketId } : { action }) }); if (!response.ok) { const data = await response.json(); setError(data.error || "Could not update the queue."); return; } if (action === "call") setStaffId(""); await refresh(); }

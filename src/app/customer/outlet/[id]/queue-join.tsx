@@ -10,7 +10,7 @@ type Ticket = { id: string; number: number; status: string; service: string };
 type Queue = { accepting: boolean; staff: Staff[] };
 
 export function QueueJoin({ outletId, services }: { outletId: string; services: Service[] }) {
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const [queue, setQueue] = useState<Queue | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,13 +74,15 @@ export function QueueJoin({ outletId, services }: { outletId: string; services: 
     {loading ? <p role="status">Checking queue availability…</p> : !queue ? <p role="status">Queue status is unavailable. Please try again later.</p> : <p className="queue-availability">{queue.accepting ? "Accepting customers" : "Not accepting customers right now"} · Wait unavailable</p>}
     {tickets.length > 0 && <div className="queue-tickets"><h3>Your active tickets</h3>{tickets.map(ticket => <div className="queue-ticket" key={ticket.id}><strong>Ticket {ticket.number}</strong><Link href={`/customer/ticket/${encodeURIComponent(ticket.id)}`}>View ticket</Link><span>{ticket.service} · {ticket.status.replace(/_/g, " ").toLowerCase()}</span>{ticket.status === "WAITING" && <button type="button" className="business-secondary" disabled={busy} onClick={() => void cancel(ticket.id)}>Cancel ticket</button>}</div>)}</div>}
     {notice && <p role="status" className="business-success">{notice}</p>}{error && <p role="alert" className="auth-error">{error}</p>}
-    {queue?.accepting && services.length > 0 && <form className="owner-outlet-form" onSubmit={join}>
+    {services.length === 0 && !loading && <p>No active services are available for joining.</p>}
+    {sessionPending && !loading && <p role="status">Checking your account…</p>}
+    {services.length > 0 && !loading && !sessionPending && <form className="owner-outlet-form" onSubmit={join}>
       <label>Your name<input name="name" required maxLength={100} defaultValue={session?.user.name ?? ""} key={`name:${session?.user.id ?? "guest"}`} /></label>
       <label>Phone number<input name="phone" type="tel" required minLength={7} maxLength={32} defaultValue={session?.user.phone ?? ""} key={`phone:${session?.user.id ?? "guest"}`} /></label>
       <label>Service<select name="serviceId" required defaultValue=""><option value="" disabled>Select a service</option>{services.map(service => <option value={service.id} key={service.id}>{service.name}</option>)}</select></label>
-      {queue.staff.length > 0 && <label>Preferred staff member <span>Optional</span><select name="staff" defaultValue=""><option value="">First available</option>{queue.staff.map(staff => <option value={staff.id} key={staff.id}>{staff.name}</option>)}</select></label>}
+      {queue && queue.staff.length > 0 && <label>Preferred staff member <span>Optional</span><select name="staff" defaultValue=""><option value="">First available</option>{queue.staff.map(staff => <option value={staff.id} key={staff.id}>{staff.name}</option>)}</select></label>}
       <p className="owner-outlet-hint">Guest tickets are tied to this browser for 30 days. They cannot currently be recovered after browser data is cleared.</p>
-      <button type="submit" className="business-primary" disabled={busy}>{busy ? "Joining…" : "Join queue"}</button>
+      <button type="submit" className="business-primary" disabled={busy || !queue?.accepting}>{busy ? "Joining…" : "Join queue"}</button>
     </form>}
   </section>;
 }
