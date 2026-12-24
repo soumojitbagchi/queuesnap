@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { distanceKm } from "@/lib/distance";
 import { sampleOutlets, sampleOutletsEnabled } from "@/lib/sample-outlets";
 
-type Row = { id: string; name: string; business: string; address: string; city: string; latitude: number; longitude: number; services: string[]; distance: number | null; sample?: boolean };
+type Row = { id: string; name: string; business: string; address: string; city: string; latitude: number; longitude: number; services: string[]; distance: number | null; queueAccepting: boolean | null; sample?: boolean };
 const headers = { "Cache-Control": "no-store" };
 const pageSize = 50;
 
@@ -30,6 +30,7 @@ export async function GET(request: Request) {
       SELECT * FROM (
         SELECT l.id::text AS id, l.name, b.name AS business, l.address, l.city, l.latitude, l.longitude,
           ARRAY(SELECT s.name FROM services s WHERE s.location_id = l.id AND s.is_active ORDER BY (position(lower(${term}) in lower(s.name)) > 0) DESC, s.name, s.id LIMIT 3) AS services,
+          COALESCE((SELECT q.accepting AND (bs.max_queue_size IS NULL OR q.active_count < bs.max_queue_size) AND EXISTS (SELECT 1 FROM services active_service WHERE active_service.location_id = l.id AND active_service.is_active) FROM outlet_queues q JOIN business_settings bs ON bs.location_id = q.location_id WHERE q.location_id = l.id), false) AS "queueAccepting",
           CASE WHEN ${lat}::double precision IS NULL THEN NULL ELSE
             12742.0176 * asin(sqrt(LEAST(1.0, GREATEST(0.0,
               power(sin(radians(l.latitude - ${lat}::double precision) / 2), 2) +
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
       WHERE ${radius}::double precision IS NULL OR distance <= ${radius}::double precision
       ORDER BY distance ASC NULLS LAST, lower(name), id LIMIT ${take} OFFSET ${skip}
     `);
-    const samples: Row[] = includeSamples ? sampleOutlets.filter(outlet => (!location || [outlet.address, outlet.city].some(value => value.toLowerCase().includes(location.toLowerCase()))) && (!term || [outlet.name, outlet.business, ...outlet.services.map(s => s.name)].some(value => value.toLowerCase().includes(term.toLowerCase())))).map(outlet => ({ id: outlet.id, name: outlet.name, business: outlet.business, address: outlet.address, city: outlet.city, latitude: outlet.latitude, longitude: outlet.longitude, sample: true, services: outlet.services.map(s => s.name).slice(0, 3), distance: lat === null || lng === null ? null : distanceKm({ latitude: lat, longitude: lng }, outlet) })).filter(outlet => radius === null || (outlet.distance !== null && outlet.distance <= radius)) : [];
+    const samples: Row[] = includeSamples ? sampleOutlets.filter(outlet => (!location || [outlet.address, outlet.city].some(value => value.toLowerCase().includes(location.toLowerCase()))) && (!term || [outlet.name, outlet.business, ...outlet.services.map(s => s.name)].some(value => value.toLowerCase().includes(term.toLowerCase())))).map(outlet => ({ id: outlet.id, name: outlet.name, business: outlet.business, address: outlet.address, city: outlet.city, latitude: outlet.latitude, longitude: outlet.longitude, sample: true, queueAccepting: null, services: outlet.services.map(s => s.name).slice(0, 3), distance: lat === null || lng === null ? null : distanceKm({ latitude: lat, longitude: lng }, outlet) })).filter(outlet => radius === null || (outlet.distance !== null && outlet.distance <= radius)) : [];
     const rows = [...result.rows, ...samples];
     if (samples.length) rows.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id.localeCompare(b.id));
     const start = includeSamples ? offset : 0;

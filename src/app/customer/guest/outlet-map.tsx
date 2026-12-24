@@ -5,10 +5,10 @@ import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 
 export type MapOutlet = { id: string; name: string; latitude: number; longitude: number };
 
-type Props = { outlets: MapOutlet[]; selected: string | null; onSelect: (id: string) => void; position: { latitude: number; longitude: number } | null };
+type Props = { outlets: MapOutlet[]; selected: string | null; onSelect: (id: string) => void; position: { latitude: number; longitude: number } | null; fitResults?: boolean };
 const styleUrl = process.env.NEXT_PUBLIC_MAP_STYLE_URL || (process.env.NODE_ENV === "development" ? "https://demotiles.maplibre.org/style.json" : "");
 
-export function OutletMap({ outlets, selected, onSelect, position }: Props) {
+export function OutletMap({ outlets, selected, onSelect, position, fitResults = false }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Marker[]>([]);
@@ -64,6 +64,19 @@ export function OutletMap({ outlets, selected, onSelect, position }: Props) {
   useEffect(() => {
     if (position && ready) mapRef.current?.flyTo({ center: [position.longitude, position.latitude], zoom: 12, essential: false });
   }, [position, ready]);
+
+  // Address-only matches have no geocoded point; keep their markers in view.
+  // Primitive bounds prevent ordinary rerenders or queue refreshes moving the map.
+  const west = outlets.length ? Math.min(...outlets.map(outlet => outlet.longitude)) : null;
+  const east = outlets.length ? Math.max(...outlets.map(outlet => outlet.longitude)) : null;
+  const south = outlets.length ? Math.min(...outlets.map(outlet => outlet.latitude)) : null;
+  const north = outlets.length ? Math.max(...outlets.map(outlet => outlet.latitude)) : null;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !fitResults || position || west === null || east === null || south === null || north === null) return;
+    if (west === east && south === north) map.flyTo({ center: [west, south], zoom: 13, essential: false });
+    else map.fitBounds([[west, south], [east, north]], { padding: 48, maxZoom: 13, duration: 500, essential: false });
+  }, [ready, fitResults, position, west, east, south, north]);
 
   if (!styleUrl) return <div className="outlet-map-message" role="status">The map is not configured yet. Browse outlets in the list.</div>;
   return <div className="outlet-map-wrap"><div className="outlet-map" ref={container} aria-label="Map of outlets" />{!ready && !error && <p className="outlet-map-overlay" role="status">Loading map…</p>}{error && <p className="outlet-map-overlay" role="alert">{error}</p>}</div>;
