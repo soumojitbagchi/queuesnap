@@ -42,3 +42,7 @@ export async function sendVerificationEmail(email: string, url: string) {
 export async function sendPasswordResetEmail(email: string, url: string) {
   return sendAccountEmail(email, "Reset your XFlow password", `Reset your password by opening this link:\n\n${url}\n\nThis link expires in one hour. If you did not request a reset, you can ignore this email.`);
 }
+
+export async function sendReviewDecisionEmail(email: string, url: string) {
+  return sendAccountEmail(email, "Your XFlow verification has been updated", `Your business verification status has changed. Sign in to your business dashboard to see the decision:\n\n${url}`);
+}
