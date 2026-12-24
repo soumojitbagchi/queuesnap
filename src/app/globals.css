@@ -438,3 +438,9 @@ h1 { margin: 0; font-size: clamp(36px, 4.2vw, 58px); font-weight: 580; letter-sp
 .customer-ticket-list li, .customer-ticket { display: grid; gap: 10px; max-width: 550px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: white; }
 .customer-ticket-list span { color: var(--muted); }.customer-ticket-list a { color: var(--teal); font-weight: 700; }.customer-ticket p { margin: 0; }.customer-ticket button { justify-self: start; }
 .customer-account { max-width: 600px; }.customer-account > p { color: var(--muted); }.customer-account a { color: var(--teal); font-weight: 700; }.customer-account form { margin: 25px 0; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: white; }.customer-account h2 { margin: 0; font-size: 20px; }.customer-account form p { color: var(--muted); font-size: 13px; }
+.review-card { margin: 1.25rem 0; }
+.review-card label { display: grid; gap: .5rem; font-weight: 600; }
+.review-note { width: 100%; border: 1px solid #b8d1cd; border-radius: .5rem; padding: .75rem; font: inherit; }
+.review-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.owner-outlet-form textarea { width: 100%; border: 1px solid #b8d1cd; border-radius: .5rem; padding: .75rem; font: inherit; }
+
