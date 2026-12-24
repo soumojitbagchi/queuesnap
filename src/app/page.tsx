@@ -11,19 +11,12 @@ export default function Home() {
 
       <main className="home-main">
         <div className="intro">
-          <div className="flow-mark" aria-hidden="true">
-            <svg viewBox="0 0 124 36" fill="none">
-              <path d="M2 18h25c12 0 12-14 24-14s12 28 24 28 12-14 24-14h23" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="2" cy="18" r="2" fill="currentColor" />
-              <circle cx="122" cy="18" r="2" fill="currentColor" />
-            </svg>
-          </div>
           <p className="eyebrow">A little more time for life</p>
-          <h1>What brings you here?</h1>
-          <p className="intro-copy">Choose how you&apos;d like to experience XFlow.</p>
+          <h1>Make time for<br />what matters.</h1>
+          <p className="intro-copy">Find a place, join the queue and get on with your day. Or bring a little more flow to your business.</p>
         </div>
         <ExperienceChooser />
-        <p className="choice-note"><span aria-hidden="true">✳</span> You can always switch experiences later.</p>
+        <p className="choice-note">You can switch between customer and business any time.</p>
       </main>
 
       <footer className="site-footer">
