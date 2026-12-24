@@ -30,7 +30,10 @@ Set these variables in your deployment environment or a local `.env.local` (neve
 - `BETTER_AUTH_SECRET`: a long, random authentication secret.
 - `google_clienet_id` and `google_clienet_secret`: Google OAuth credentials (the spelling matches the existing application configuration).
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`: SMTP server, port, implicit TLS (`true` or `false`), login, password, and sender address. Use implicit TLS on port 465 or STARTTLS on port 587; STARTTLS is required when `SMTP_SECURE=false`. Configure an actual SMTP provider and authorized sender before testing delivery.
+- `VERIFICATION_REVIEWER_EMAILS`: comma-separated verified account email addresses authorized to review business and outlet submissions. Set this server-side in every deployment; an empty value denies reviewer access. Configure and revoke reviewers through deployment configuration, never through public registration.
 - `AUTH_TRUSTED_IP_HEADER`: trusted proxy IP header name. Configure this for production only when the proxy strips untrusted inbound copies. Without a resolvable client IP, Better Auth shares a rate-limit bucket per endpoint, so one client can block other users; validate proxy behavior before deployment.
+
+Verification requests are submitted from the owner's business dashboard. Authorized reviewers can visit `/review`; reviewers can approve, reject, or request more information. Evidence is stored in the database and downloads require an authenticated owner or reviewer. Files are limited to 2 MB each, and previous files are replaced on resubmission. Decision emails are best-effort; the dashboard remains the source of truth. Apply database migrations before enabling the workflow.
 
 Before starting the app with a new database, confirm `Database_Url` points to the intended database and run `npx drizzle-kit migrate --config=drizzle.config.ts` from the project root. The initial migration creates the user and auth tables, including `auth_rate_limits`. If auth returns HTTP 500 because an auth table is missing, check that the migrations ran against the same database the app uses.
 
