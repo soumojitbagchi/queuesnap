@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { LoadingSkeleton } from "@/app/loading-skeleton";
 import { ServiceSetup } from "./service-setup";
 import { VerificationForm } from "./verification-form";
@@ -58,7 +59,7 @@ export function OutletSetup({ businessId, canCreate }: { businessId: string; can
     <h3>Outlets</h3>
     {list.kind === "loading" && <LoadingSkeleton variant="list" label="Loading outlets…" />}
     {list.kind === "error" && <div role="alert"><p>Could not load outlets.</p><button type="button" className="business-secondary" onClick={() => { setList({ kind: "loading" }); setReload(n => n + 1); }}>Try again</button></div>}
-    {list.kind === "ready" && (list.outlets.length ? <ul className="owner-outlet-list">{list.outlets.map(outlet => <li key={outlet.id}><strong>{outlet.name}</strong><span>{outlet.city} · Review: {outlet.verificationStatus?.replace(/_/g, " ").toLowerCase() ?? "unavailable"}</span><VerificationForm businessId={businessId} outletId={outlet.id} /><ServiceSetup businessId={businessId} outletId={outlet.id} canCreate={canCreate && outlet.status === "ACTIVE" && ["PENDING", "UNDER_REVIEW", "APPROVED"].includes(outlet.verificationStatus ?? "")} /><OwnerQueue businessId={businessId} outletId={outlet.id} /><section aria-label={`Store photos for ${outlet.name}`}><h4>Store photos</h4><p>Photo uploads are not available yet.</p></section></li>)}</ul> : <p>No outlets added yet.</p>)}
+    {list.kind === "ready" && (list.outlets.length ? <ul className="owner-outlet-list">{list.outlets.map(outlet => <li key={outlet.id}><strong>{outlet.name}</strong><span>{outlet.city} · Review: {outlet.verificationStatus?.replace(/_/g, " ").toLowerCase() ?? "unavailable"}</span><Link className="business-dashboard-link" href={`/business/${encodeURIComponent(businessId)}/outlets/${encodeURIComponent(outlet.id)}`}>Open outlet overview →</Link><VerificationForm businessId={businessId} outletId={outlet.id} /><ServiceSetup businessId={businessId} outletId={outlet.id} canCreate={canCreate && outlet.status === "ACTIVE" && ["PENDING", "UNDER_REVIEW", "APPROVED"].includes(outlet.verificationStatus ?? "")} /><OwnerQueue businessId={businessId} outletId={outlet.id} /><section aria-label={`Store photos for ${outlet.name}`}><h4>Store photos</h4><p>Photo uploads are not available yet.</p></section></li>)}</ul> : <p>No outlets added yet.</p>)}
     {canCreate ? <details className="outlet-create" onToggle={event => setOpen(event.currentTarget.open)}><summary>Add an outlet</summary><p>Add your outlet details. Customers can see it after the required reviews are approved.</p><form className="owner-outlet-form" onSubmit={submit}>
       <label>Outlet name<input name="name" required maxLength={150} /></label>
       <label>Street address<input name="address" required maxLength={500} value={street} onChange={event => { setStreet(event.target.value); setManualLocation(false); setConfirmed(false); }} /></label>
