@@ -1,5 +1,6 @@
 "use client";
 
+import { StaffQrOutlets } from "@/app/staff-qr-outlets";
 import { LoadingSkeleton } from "@/app/loading-skeleton";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -147,6 +148,7 @@ export function BusinessChoice() {
           </div>
           {signOutError && <p className="auth-error" role="alert">Could not sign out. Please try again.</p>}
           <p><Link href="/review">Reviewer dashboard</Link> (authorized reviewers only)</p>
+          {verified && userId && <StaffQrOutlets userId={userId} />}
           {!verified ? (
             <section className="business-panel" aria-labelledby="verify-heading">
               <h2 id="verify-heading">Verify your email to continue</h2>

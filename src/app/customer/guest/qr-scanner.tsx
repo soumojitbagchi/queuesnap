@@ -123,7 +123,7 @@ export function QrScanner() {
       <div className="qr-controls">{phase === "scanning" ? <button type="button" className="business-secondary" onClick={() => void stopCamera()}>Stop camera</button> : <button type="button" className="business-primary" disabled={busy} onClick={() => void startCamera()}>{phase === "starting" ? "Opening camera…" : "Open camera"}</button>}<label className={`business-secondary qr-file${busy ? " is-disabled" : ""}`}>Choose QR image<input type="file" accept="image/*" disabled={busy} onChange={event => void readImage(event)} /></label></div>
       {phase === "scanning" && <p role="status">Point your camera at a QR code.</p>}{phase === "reading" && <p role="status">Reading QR image…</p>}{phase === "stopping" && <p role="status">Stopping camera…</p>}
       {error && <p role="alert" className="auth-error">{error}</p>}
-      {decoded && <div className="qr-result" role="status"><strong>QR code read</strong>{outletPath ? <><p>This code contains an XFlow outlet link.</p><Link href={outletPath} className="business-primary">View outlet</Link></> : <><p>This code is not a recognized outlet link. Its content won’t be opened automatically.</p><pre>{decoded}</pre></>}</div>}
+      {decoded && <div className="qr-result" role="status"><strong>QR code read</strong>{outletPath ? <><p>This code contains an XFlow outlet link.</p>{outletPath.startsWith("/q/") ? <a href={outletPath} className="business-primary">View outlet</a> : <Link href={outletPath} className="business-primary">View outlet</Link>}</> : <><p>This code is not a recognized outlet link. Its content won’t be opened automatically.</p><pre>{decoded}</pre></>}</div>}
     </div>
   </section>;
 }
