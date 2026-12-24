@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { LoadingSkeleton } from "@/app/loading-skeleton";
 import { ServiceSetup } from "./service-setup";
+import { VerificationForm } from "./verification-form";
 import { OwnerQueue } from "./owner-queue";
 import { OutletLocationPicker } from "./outlet-location-picker";
 import { normalizeOutletTimezone } from "@/lib/outlet-request";
@@ -57,7 +58,7 @@ export function OutletSetup({ businessId, canCreate }: { businessId: string; can
     <h3>Outlets</h3>
     {list.kind === "loading" && <LoadingSkeleton variant="list" label="Loading outlets…" />}
     {list.kind === "error" && <div role="alert"><p>Could not load outlets.</p><button type="button" className="business-secondary" onClick={() => { setList({ kind: "loading" }); setReload(n => n + 1); }}>Try again</button></div>}
-    {list.kind === "ready" && (list.outlets.length ? <ul className="owner-outlet-list">{list.outlets.map(outlet => <li key={outlet.id}><strong>{outlet.name}</strong><span>{outlet.city} · Review: {outlet.verificationStatus?.replace(/_/g, " ").toLowerCase() ?? "unavailable"}</span><ServiceSetup businessId={businessId} outletId={outlet.id} canCreate={canCreate && outlet.status === "ACTIVE" && ["PENDING", "UNDER_REVIEW", "APPROVED"].includes(outlet.verificationStatus ?? "")} /><OwnerQueue businessId={businessId} outletId={outlet.id} /><section aria-label={`Store photos for ${outlet.name}`}><h4>Store photos</h4><p>Photo uploads are not available yet.</p></section></li>)}</ul> : <p>No outlets added yet.</p>)}
+    {list.kind === "ready" && (list.outlets.length ? <ul className="owner-outlet-list">{list.outlets.map(outlet => <li key={outlet.id}><strong>{outlet.name}</strong><span>{outlet.city} · Review: {outlet.verificationStatus?.replace(/_/g, " ").toLowerCase() ?? "unavailable"}</span><VerificationForm businessId={businessId} outletId={outlet.id} /><ServiceSetup businessId={businessId} outletId={outlet.id} canCreate={canCreate && outlet.status === "ACTIVE" && ["PENDING", "UNDER_REVIEW", "APPROVED"].includes(outlet.verificationStatus ?? "")} /><OwnerQueue businessId={businessId} outletId={outlet.id} /><section aria-label={`Store photos for ${outlet.name}`}><h4>Store photos</h4><p>Photo uploads are not available yet.</p></section></li>)}</ul> : <p>No outlets added yet.</p>)}
     {canCreate ? <details className="outlet-create" onToggle={event => setOpen(event.currentTarget.open)}><summary>Add an outlet</summary><p>Add your outlet details. Customers can see it after the required reviews are approved.</p><form className="owner-outlet-form" onSubmit={submit}>
       <label>Outlet name<input name="name" required maxLength={150} /></label>
       <label>Street address<input name="address" required maxLength={500} value={street} onChange={event => { setStreet(event.target.value); setManualLocation(false); setConfirmed(false); }} /></label>
@@ -65,7 +66,7 @@ export function OutletSetup({ businessId, canCreate }: { businessId: string; can
       {open && <OutletLocationPicker autoSuggest={!manualLocation} address={street.trim() && city.trim() ? [street, city, region, postcode, country].map(value => value.trim()).filter(Boolean).join(", ") : ""} value={latitude !== "" && longitude !== "" && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude)) && Math.abs(Number(latitude)) <= 90 && Math.abs(Number(longitude)) <= 180 ? { latitude: Number(latitude), longitude: Number(longitude) } : null} onChange={(point, source) => { setLatitude(point.latitude.toFixed(6)); setLongitude(point.longitude.toFixed(6)); setManualLocation(source === "manual"); setConfirmed(false); }} />}
       <div className="owner-outlet-grid"><label>Latitude<input name="latitude" type="number" required min="-90" max="90" step="any" value={latitude} onChange={event => { setLatitude(event.target.value); setManualLocation(true); setConfirmed(false); }} /></label><label>Longitude<input name="longitude" type="number" required min="-180" max="180" step="any" value={longitude} onChange={event => { setLongitude(event.target.value); setManualLocation(true); setConfirmed(false); }} /></label></div>
       <label className="owner-location-confirm"><input type="checkbox" required checked={confirmed} onChange={event => setConfirmed(event.target.checked)} /> I have checked that the pin marks the outlet location.</label>
-      <button type="submit" className="business-primary" disabled={pending}>{pending ? "Adding…" : "Add outlet"}</button>{error && <p role="alert" className="auth-error">{error}</p>}{success && <p role="status" className="business-success">Outlet added and submitted for review.</p>}
+      <button type="submit" className="business-primary" disabled={pending}>{pending ? "Adding…" : "Add outlet"}</button>{error && <p role="alert" className="auth-error">{error}</p>}{success && <p role="status" className="business-success">Outlet added. Open outlet verification to submit its details for review.</p>}
     </form></details> : <p>Outlet setup is unavailable for this business’s current status.</p>}
   </div>;
 }

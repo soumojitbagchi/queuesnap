@@ -146,6 +146,7 @@ export function BusinessChoice() {
             <button type="button" onClick={signOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
           </div>
           {signOutError && <p className="auth-error" role="alert">Could not sign out. Please try again.</p>}
+          <p><Link href="/review">Reviewer dashboard</Link> (authorized reviewers only)</p>
           {!verified ? (
             <section className="business-panel" aria-labelledby="verify-heading">
               <h2 id="verify-heading">Verify your email to continue</h2>
@@ -158,7 +159,7 @@ export function BusinessChoice() {
           ) : (
             <section className="business-panel" aria-labelledby="businesses-heading">
               <h2 id="businesses-heading">Your businesses</h2>
-              {submitted && <p className="business-success" role="status">Business registered. Refresh the list to see its review status.</p>}
+              {submitted && <p className="business-success" role="status">Business registered. Open its dashboard to submit verification details.</p>}
               {currentList.state === "loading" && <LoadingSkeleton variant="list" label="Loading your businesses…" />}
               {currentList.state === "error" && <><p role="alert">{currentList.message}</p><button type="button" className="business-secondary" onClick={() => setReload((current) => current + 1)}>Try again</button></>}
               {currentList.state === "ready" && (

@@ -26,6 +26,7 @@ test("outlet location must be confirmed before the selected coordinates are save
   mod.require = id => {
     if (id === "./outlet-location-picker") return { OutletLocationPicker: props => { picker = props; return null; } };
     if (id === "./service-setup") return { ServiceSetup: () => null };
+    if (id === "./verification-form") return { VerificationForm: () => null };
     if (id === "./owner-queue") return { OwnerQueue: () => null };
     if (id === "@/app/loading-skeleton") return { LoadingSkeleton: ({ label }) => React.createElement("p", { role: "status" }, label) };
     if (id === "@/lib/outlet-request") return { normalizeOutletTimezone };

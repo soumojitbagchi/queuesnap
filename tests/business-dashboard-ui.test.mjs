@@ -16,6 +16,7 @@ function loadDashboard(authClient) {
   mod.filename = filename;
   mod.require = id => {
     if (id === "@/lib/auth-client") return { authClient };
+    if (id === "@/app/verification-form") return { VerificationForm: () => null };
     if (id === "@/app/loading-skeleton") return { LoadingSkeleton: ({ label }) => React.createElement("p", { role: "status" }, label) };
     if (id === "@/lib/fetch-business-details") return { fetchBusinessDetails };
     if (id === "../../outlet-setup") return { OutletSetup: ({ canCreate }) => React.createElement("p", null, canCreate ? "Outlet setup enabled" : "Outlet setup disabled") };

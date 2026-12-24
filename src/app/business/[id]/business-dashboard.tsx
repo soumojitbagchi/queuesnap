@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { LoadingSkeleton } from "@/app/loading-skeleton";
 import { OutletSetup } from "../../outlet-setup";
+import { VerificationForm } from "@/app/verification-form";
 import { fetchBusinessDetails } from "@/lib/fetch-business-details";
 
 type Business = { id: string; name: string; status: string; verificationStatus: string | null };
@@ -45,5 +46,5 @@ export function BusinessDashboard({ id }: { id: string }) {
   const b = state.business;
   const review = b.verificationStatus?.replace(/_/g, " ").toLowerCase() ?? "unavailable";
   const canCreate = b.status === "ACTIVE" && ["PENDING", "UNDER_REVIEW", "APPROVED"].includes(b.verificationStatus ?? "");
-  return <><section className="owner-dashboard-hero"><p>Your business</p><h1>{b.name}</h1><div className="owner-status"><span>Business: {b.status.toLowerCase()}</span><span>Review: {review}</span></div></section><div className="owner-dashboard-grid"><section className="owner-dashboard-panel"><div className="owner-dashboard-heading"><div><p>Set up your locations</p><h2>Outlets and services</h2></div></div><OutletSetup key={`${userId}:${b.id}`} businessId={b.id} canCreate={canCreate} /></section><aside className="owner-dashboard-aside"><h2>Review and access</h2><p>You can prepare outlets and services while an eligible business or outlet is under review.</p><p>Customer discovery and queue opening require both business and outlet approval. Reviewer tools are not available yet.</p></aside></div></>;
+  return <><section className="owner-dashboard-hero"><p>Your business</p><h1>{b.name}</h1><div className="owner-status"><span>Business: {b.status.toLowerCase()}</span><span>Review: {review}</span></div></section><div className="owner-dashboard-grid"><section className="owner-dashboard-panel"><div className="owner-dashboard-heading"><div><p>Set up your locations</p><h2>Outlets and services</h2></div></div><OutletSetup key={`${userId}:${b.id}`} businessId={b.id} canCreate={canCreate} /></section><aside className="owner-dashboard-aside"><h2>Review and access</h2><VerificationForm businessId={b.id} /><p>You can prepare outlets and services while an eligible business or outlet is under review.</p><p>Customer discovery and queue opening require both business and outlet approval.</p></aside></div></>;
 }
