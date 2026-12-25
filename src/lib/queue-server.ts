@@ -19,15 +19,16 @@ export function guestTokenFromHeaders(headers: Headers) {
 }
 export async function getQueueAccess(headers: Headers) {
   const authSession = await auth.api.getSession({ headers, query: { disableCookieCache: true } });
-  const userId = authSession?.user?.id && queueUuid.test(authSession.user.id) ? authSession.user.id : null;
+  const sessionId = authSession?.session?.id && queueUuid.test(authSession.session.id) ? authSession.session.id : null;
+  const userId = sessionId && authSession?.user?.id && queueUuid.test(authSession.user.id) ? authSession.user.id : null;
   const token = guestTokenFromHeaders(headers);
   const result = token ? await db.execute<{ id: string }>(sql`SELECT id FROM guest_queue_sessions WHERE token_hash = ${guestTokenHash(token)} AND expires_at > now() LIMIT 1`) : null;
   const guestId = result?.rows[0]?.id ?? null;
-  return userId || guestId ? { userId, guestId } : null;
+  return userId || guestId ? { userId, sessionId: userId ? sessionId : null, guestId } : null;
 }
 export async function getQueueActor(headers: Headers) {
   const access = await getQueueAccess(headers);
-  if (access?.userId) return { kind: "user" as const, id: access.userId };
+  if (access?.userId && access.sessionId) return { kind: "user" as const, id: access.userId, sessionId: access.sessionId };
   return access?.guestId ? { kind: "guest" as const, id: access.guestId } : null;
 }
 
