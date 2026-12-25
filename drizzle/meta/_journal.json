@@ -29,6 +29,27 @@
       "when": 1798048695171,
       "tag": "0003_purple_lizard",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798142389928,
+      "tag": "0004_staff_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798190052287,
+      "tag": "0005_staff_leader",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798190166602,
+      "tag": "0006_leader_invitation_constraint",
+      "breakpoints": true
     }
   ]
 }

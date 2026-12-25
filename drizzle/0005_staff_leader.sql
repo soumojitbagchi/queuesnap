@@ -1,0 +1,1 @@
+ALTER TYPE "public"."outlet_access_role" ADD VALUE 'LEADER' BEFORE 'STAFF';

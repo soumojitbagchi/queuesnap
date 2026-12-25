@@ -7,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -45,6 +46,7 @@ export const businessLocations = pgTable(
   },
   (table) => [
     index("business_locations_business_id_idx").on(table.businessId),
+    unique("business_locations_id_business_unique").on(table.id, table.businessId),
     uniqueIndex("business_locations_slug_unique").on(table.slug),
     check(
       "business_locations_latitude_range_check",

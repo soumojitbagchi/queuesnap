@@ -25,6 +25,7 @@ export const staffAvailabilityStatusEnum = pgEnum(
 
 export const outletAccessRoleEnum = pgEnum("outlet_access_role", [
   "MANAGER",
+  "LEADER",
   "STAFF",
   "VIEWER",
 ]);

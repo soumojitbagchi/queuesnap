@@ -40,6 +40,9 @@ export const staff = pgTable(
   (table) => [
     index("staff_business_id_idx").on(table.businessId),
     index("staff_user_id_idx").on(table.userId),
+    unique("staff_id_business_unique").on(table.id, table.businessId),
+    uniqueIndex("staff_business_user_unique").on(table.businessId, table.userId)
+      .where(sql`${table.userId} is not null`),
   ],
 );
 
@@ -53,6 +56,8 @@ export const staffLocations = pgTable(
     locationId: uuid("location_id")
       .notNull()
       .references(() => businessLocations.id, { onDelete: "cascade" }),
+    businessId: uuid("business_id").notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
     assignedAt: timestamp("assigned_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -63,6 +68,16 @@ export const staffLocations = pgTable(
       table.locationId,
     ),
     index("staff_locations_location_id_idx").on(table.locationId),
+    foreignKey({
+      name: "staff_locations_staff_business_fk",
+      columns: [table.staffId, table.businessId],
+      foreignColumns: [staff.id, staff.businessId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "staff_locations_location_business_fk",
+      columns: [table.locationId, table.businessId],
+      foreignColumns: [businessLocations.id, businessLocations.businessId],
+    }).onDelete("cascade"),
   ],
 );
 
