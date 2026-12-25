@@ -42,3 +42,30 @@ test("guest join retries an interrupted request with the same id and restores it
     assert.equal(dom.window.sessionStorage.getItem("xflow-queue-request:outlet"), null);
   } finally { await act(() => root.unmount()); dom.window.close(); for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; } }
 });
+
+test("queue status failure can be retried without losing entered details", async () => {
+  const dom = new JSDOM("<!doctype html><div id=app></div>", { url: "http://localhost/" });
+  const previous = Object.fromEntries(["window", "document", "FormData", "sessionStorage", "fetch", "IS_REACT_ACT_ENVIRONMENT"].map(k => [k, globalThis[k]]));
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, FormData: dom.window.FormData, sessionStorage: dom.window.sessionStorage, IS_REACT_ACT_ENVIRONMENT: true });
+  let statusFails = true;
+  globalThis.fetch = async url => {
+    if (url.endsWith("/mine")) return { ok: true, json: async () => ({ tickets: [] }) };
+    if (statusFails) throw new Error("offline");
+    return { ok: true, json: async () => ({ queue: { accepting: true, staff: [] } }) };
+  };
+  const root = createRoot(dom.window.document.getElementById("app"));
+  try {
+    await act(async () => { root.render(React.createElement(loadComponent(), { outletId: "outlet", services: [{ id: "service", name: "Haircut" }] })); await new Promise(resolve => setTimeout(resolve, 20)); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    const name = dom.window.document.querySelector('[name="name"]'); name.value = "Visitor";
+    assert.match(dom.window.document.body.textContent, /queue status is unavailable/i);
+    assert.equal(dom.window.document.querySelector('button[type="submit"]').disabled, true);
+    statusFails = false;
+    const retry = [...dom.window.document.querySelectorAll("button")].find(button => button.textContent.includes("Retry queue status"));
+    assert.ok(retry);
+    await act(async () => retry.click());
+    assert.match(dom.window.document.body.textContent, /Accepting customers/);
+    assert.equal(dom.window.document.querySelector('button[type="submit"]').disabled, false);
+    assert.equal(name.value, "Visitor");
+  } finally { await act(() => root.unmount()); dom.window.close(); for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; } }
+});

@@ -16,21 +16,27 @@ export function QueueJoin({ outletId, services }: { outletId: string; services: 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [ticketsError, setTicketsError] = useState("");
   const [notice, setNotice] = useState("");
   const requestId = useRef("");
   const controller = useRef<AbortController | null>(null);
   const refresh = useCallback(async () => {
     controller.current?.abort(); const request = new AbortController(); controller.current = request;
     try {
-      const [statusResponse, mineResponse] = await Promise.all([
-        fetch(`/api/outlets/${encodeURIComponent(outletId)}/queue`, { cache: "no-store", signal: request.signal }),
-        fetch(`/api/outlets/${encodeURIComponent(outletId)}/queue/mine`, { cache: "no-store", signal: request.signal }),
+      const read = async (url: string) => {
+        const response = await fetch(url, { cache: "no-store", signal: request.signal });
+        if (!response.ok) throw new Error();
+        return response.json();
+      };
+      const [status, mine] = await Promise.allSettled([
+        read(`/api/outlets/${encodeURIComponent(outletId)}/queue`),
+        read(`/api/outlets/${encodeURIComponent(outletId)}/queue/mine`),
       ]);
-      const [status, mine] = await Promise.all([statusResponse.ok ? statusResponse.json() : null, mineResponse.ok ? mineResponse.json() : null]);
       if (!request.signal.aborted) {
-        setQueue(status?.queue && Array.isArray(status.queue.staff) ? status.queue : null);
-        if (Array.isArray(mine?.tickets)) setTickets(mine.tickets);
-        else setError("Your tickets could not be loaded. Please refresh.");
+        const queue = status.status === "fulfilled" ? status.value?.queue : null;
+        setQueue(queue && typeof queue.accepting === "boolean" && Array.isArray(queue.staff) ? queue : null);
+        if (mine.status === "fulfilled" && Array.isArray(mine.value?.tickets)) { setTickets(mine.value.tickets); setTicketsError(""); }
+        else setTicketsError("Your tickets could not be loaded. Retry before joining again if you already have a ticket.");
         setLoading(false);
       }
     } catch { if (!request.signal.aborted) { setQueue(null); setLoading(false); } }
@@ -71,8 +77,9 @@ export function QueueJoin({ outletId, services }: { outletId: string; services: 
     finally { setBusy(false); }
   }
   return <section className="queue-join" aria-labelledby="join-title"><h2 id="join-title">Join the queue</h2>
-    {loading ? <p role="status">Checking queue availability…</p> : !queue ? <p role="status">Queue status is unavailable. Please try again later.</p> : <p className="queue-availability">{queue.accepting ? "Accepting customers" : "Not accepting customers right now"} · Wait unavailable</p>}
+    {loading ? <p role="status">Checking queue availability…</p> : !queue ? <div role="status"><p>Queue status is unavailable. Your details will remain here while you retry.</p><button type="button" className="business-secondary" onClick={() => void refresh()}>Retry queue status</button></div> : <p className="queue-availability">{queue.accepting ? "Accepting customers" : "Not accepting customers right now"} · Wait unavailable</p>}
     {tickets.length > 0 && <div className="queue-tickets"><h3>Your active tickets</h3>{tickets.map(ticket => <div className="queue-ticket" key={ticket.id}><strong>Ticket {ticket.number}</strong><Link href={`/customer/ticket/${encodeURIComponent(ticket.id)}`}>View ticket</Link><span>{ticket.service} · {ticket.status.replace(/_/g, " ").toLowerCase()}</span>{ticket.status === "WAITING" && <button type="button" className="business-secondary" disabled={busy} onClick={() => void cancel(ticket.id)}>Cancel ticket</button>}</div>)}</div>}
+    {ticketsError && <div role="alert"><p>{ticketsError}</p><button type="button" className="business-secondary" onClick={() => void refresh()}>Retry tickets</button></div>}
     {notice && <p role="status" className="business-success">{notice}</p>}{error && <p role="alert" className="auth-error">{error}</p>}
     {services.length === 0 && !loading && <p>No active services are available for joining.</p>}
     {sessionPending && !loading && <p role="status">Checking your account…</p>}

@@ -21,6 +21,9 @@ test("outlet overview shows summary and truthful queue state, then hides data on
   mod.require = id => {
     if (id === "next/link") return { __esModule: true, default: ({ children, ...props }) => React.createElement("a", props, children) };
     if (id === "@/app/loading-skeleton") return { LoadingSkeleton: ({ label }) => React.createElement("p", null, label) };
+    if (id === "@/app/outlet-hours") return { OutletHours: () => null };
+    if (id === "@/app/staff-roster") return { StaffRoster: () => null };
+    if (id === "@/app/staff-audit") return { StaffAudit: () => null };
     if (id === "@/lib/auth-client") return { authClient: { useSession: () => ({ data: session, isPending: false }) } };
     return require(id);
   };

@@ -13,6 +13,7 @@ function loadRoute(state) {
     if (name === "drizzle-orm") return { sql: (strings, ...values) => ({ text: strings.join("?"), values }) };
     if (name === "@/db") return { db: { execute: async query => { state.queries.push(query); return { rows: state.rows }; } } };
     if (name === "@/lib/businesses-server") return { getVerifiedBusinessUser: async () => state.actor };
+    if (name === "@/lib/outlet-qr-server") return { qrHoursJoin: "hours join", qrWithinHours: "within hours" };
     return require(name);
   };
   mod._compile(source, filename); return mod.exports;
