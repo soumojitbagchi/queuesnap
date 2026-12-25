@@ -1,7 +1,9 @@
+import { executeOutletMutation } from "@/lib/business-mutation-lock";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { readSmallJson } from "@/lib/outlet-request";
 import { allowQueueRequest, getQueueActor, queueError, queueHeaders, queueUuid, trustedQueueRequest } from "@/lib/queue-server";
+import { qrHoursJoin, qrWithinHours } from "@/lib/outlet-qr-server";
 
 type Context = { params: Promise<{ id: string }> };
 type Ticket = { id: string; number: number; status: string };
@@ -11,13 +13,13 @@ export async function GET(_request: Request, { params }: Context) {
   if (!queueUuid.test(id)) return queueError(404);
   try {
     const result = await db.execute<{ accepting: boolean; staff: unknown[] }>(sql`
-      SELECT COALESCE(q.accepting AND (bs.max_queue_size IS NULL OR q.active_count < bs.max_queue_size) AND EXISTS (SELECT 1 FROM services active_service WHERE active_service.location_id = l.id AND active_service.is_active), false) AS accepting,
+      SELECT COALESCE(q.accepting AND ${qrWithinHours} AND (bs.max_queue_size IS NULL OR q.active_count < bs.max_queue_size) AND EXISTS (SELECT 1 FROM services active_service WHERE active_service.location_id = l.id AND active_service.is_active), false) AS accepting,
         COALESCE((SELECT json_agg(json_build_object('id', st.id, 'name', st.name) ORDER BY st.name, st.id)
           FROM staff st JOIN staff_locations sl ON sl.staff_id = st.id AND sl.location_id = l.id
           JOIN staff_availability sa ON sa.staff_id = st.id AND sa.location_id = l.id
           WHERE st.business_id = b.id AND st.is_active AND sa.status = 'AVAILABLE' AND sa.available_from <= now()
             AND (sa.available_until IS NULL OR sa.available_until > now()) AND bs.allow_staff_selection), '[]'::json) AS staff
-      FROM business_locations l JOIN businesses b ON b.id = l.business_id
+      FROM business_locations l JOIN businesses b ON b.id = l.business_id ${qrHoursJoin}
       JOIN business_settings bs ON bs.location_id = l.id LEFT JOIN outlet_queues q ON q.location_id = l.id
       WHERE l.id = ${id}::uuid AND l.status = 'ACTIVE' AND b.status = 'ACTIVE'
         AND b.id <> 'c9955960-6a07-403b-b630-5cafb75cd7e1'::uuid
@@ -52,13 +54,13 @@ export async function POST(request: Request, { params }: Context) {
     const guestId = actor.kind === "guest" ? actor.id : null;
     const findExisting = () => db.execute<Ticket>(sql`SELECT id, number, status FROM queue_tickets WHERE location_id = ${id}::uuid AND request_id = ${requestId}::uuid AND (user_id = ${userId}::uuid OR guest_session_id = ${guestId}::uuid) LIMIT 1`);
     try {
-      const result = await db.execute<Ticket>(sql`
+      const result = await executeOutletMutation<Ticket>(id, { userId, sessionId: actor.kind === "user" ? actor.sessionId : null, guestId }, sql`
         WITH existing AS (
           SELECT id, number, status FROM queue_tickets WHERE location_id = ${id}::uuid AND request_id = ${requestId}::uuid AND (user_id = ${userId}::uuid OR guest_session_id = ${guestId}::uuid)
         ), eligible AS (
-          SELECT l.id, bs.max_queue_size FROM business_locations l JOIN businesses b ON b.id = l.business_id
+          SELECT l.id, bs.max_queue_size FROM business_locations l JOIN businesses b ON b.id = l.business_id ${qrHoursJoin}
             JOIN business_settings bs ON bs.location_id = l.id JOIN services s ON s.location_id = l.id AND s.id = ${serviceId}::uuid AND s.is_active
-          WHERE l.id = ${id}::uuid AND l.status = 'ACTIVE' AND b.status = 'ACTIVE'
+          WHERE l.id = ${id}::uuid AND l.status = 'ACTIVE' AND b.status = 'ACTIVE' AND ${qrWithinHours}
             AND b.id <> 'c9955960-6a07-403b-b630-5cafb75cd7e1'::uuid
             AND (SELECT count(*) FROM verifications v WHERE v.business_id = b.id AND v.type = 'BUSINESS') = 1
             AND EXISTS (SELECT 1 FROM verifications v WHERE v.business_id = b.id AND v.type = 'BUSINESS' AND v.status = 'APPROVED')

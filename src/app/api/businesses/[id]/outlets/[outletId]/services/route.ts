@@ -1,3 +1,4 @@
+import { executeVerifiedBusinessMutation } from "@/lib/business-mutation-lock";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authOrigins } from "@/lib/auth";
@@ -36,7 +37,7 @@ export async function POST(request: Request, { params }: Context) {
     if (user.kind !== "verified") return error(user.kind === "unauthenticated" ? 401 : 403);
     const service = await readService(request);
     if (!service) return error(400);
-    const result = await db.execute<{ id: string }>(sql`
+    const result = await executeVerifiedBusinessMutation<{ id: string }>(id, user, sql`
       INSERT INTO services (location_id, name, description, price, duration_minutes)
       SELECT l.id, ${service.name}, ${service.description || null}, ${service.price}::numeric, ${service.durationMinutes}
       FROM business_locations l JOIN businesses b ON b.id = l.business_id JOIN users u ON u.id = b.owner_id

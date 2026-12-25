@@ -1,3 +1,4 @@
+import { executeTicketMutation } from "@/lib/business-mutation-lock";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { allowQueueRequest, getQueueAccess, queueError, queueHeaders, queueUuid, trustedQueueRequest } from "@/lib/queue-server";
@@ -31,7 +32,7 @@ export async function DELETE(request: Request, { params }: Context) {
     const access = await getQueueAccess(request.headers);
     if (!access) return queueError(404, "Ticket unavailable.");
     const { userId, guestId } = access;
-    const result = await db.execute(sql`
+    const result = await executeTicketMutation(id, access, sql`
       WITH changed AS (
         UPDATE queue_tickets t SET status = 'CANCELLED', updated_at = now()
         FROM business_settings bs WHERE t.id = ${id}::uuid AND bs.location_id = t.location_id AND bs.allow_customer_cancellation

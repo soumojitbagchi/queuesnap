@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { distanceKm } from "@/lib/distance";
 import { sampleOutlets, sampleOutletsEnabled } from "@/lib/sample-outlets";
+import { qrHoursJoin, qrWithinHours } from "@/lib/outlet-qr-server";
 
 type Row = { id: string; name: string; business: string; address: string; city: string; latitude: number; longitude: number; services: string[]; distance: number | null; queueAccepting: boolean | null; sample?: boolean };
 const headers = { "Cache-Control": "no-store" };
@@ -30,12 +31,12 @@ export async function GET(request: Request) {
       SELECT * FROM (
         SELECT l.id::text AS id, l.name, b.name AS business, l.address, l.city, l.latitude, l.longitude,
           ARRAY(SELECT s.name FROM services s WHERE s.location_id = l.id AND s.is_active ORDER BY (position(lower(${term}) in lower(s.name)) > 0) DESC, s.name, s.id LIMIT 3) AS services,
-          COALESCE((SELECT q.accepting AND (bs.max_queue_size IS NULL OR q.active_count < bs.max_queue_size) AND EXISTS (SELECT 1 FROM services active_service WHERE active_service.location_id = l.id AND active_service.is_active) FROM outlet_queues q JOIN business_settings bs ON bs.location_id = q.location_id WHERE q.location_id = l.id), false) AS "queueAccepting",
+          COALESCE((SELECT q.accepting AND ${qrWithinHours} AND (bs.max_queue_size IS NULL OR q.active_count < bs.max_queue_size) AND EXISTS (SELECT 1 FROM services active_service WHERE active_service.location_id = l.id AND active_service.is_active) FROM outlet_queues q JOIN business_settings bs ON bs.location_id = q.location_id WHERE q.location_id = l.id), false) AS "queueAccepting",
           CASE WHEN ${lat}::double precision IS NULL THEN NULL ELSE
             12742.0176 * asin(sqrt(LEAST(1.0, GREATEST(0.0,
               power(sin(radians(l.latitude - ${lat}::double precision) / 2), 2) +
               cos(radians(${lat}::double precision)) * cos(radians(l.latitude)) * power(sin(radians(l.longitude - ${lng}::double precision) / 2), 2))))) END AS distance
-        FROM business_locations l JOIN businesses b ON b.id = l.business_id
+        FROM business_locations l JOIN businesses b ON b.id = l.business_id ${qrHoursJoin}
         WHERE l.status = 'ACTIVE' AND b.status = 'ACTIVE'
           AND b.id <> 'c9955960-6a07-403b-b630-5cafb75cd7e1'::uuid
           AND (SELECT count(*) FROM verifications v WHERE v.business_id = b.id AND v.type = 'BUSINESS') = 1

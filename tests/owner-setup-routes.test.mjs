@@ -18,6 +18,7 @@ function loadRoute(path, state) {
   mod.filename = filename;
   mod.require = id => {
     if (id === "drizzle-orm") return { sql: (strings, ...values) => ({ text: strings.join("?"), values }) };
+    if (id === "@/lib/business-mutation-lock") return { executeVerifiedBusinessMutation: async (_id, _actor, query) => { state.queries.push(query); return { rows: state.rows }; } };
     if (id === "@/db") return { db: { execute: async query => { state.queries.push(query); return { rows: state.rows }; } } };
     if (id === "@/lib/auth") return { authOrigins: ["http://localhost:3000"] };
     if (id === "@/lib/business-request") return { hasTrustedOrigin: (request, origin) => request.headers.get("origin") === origin };

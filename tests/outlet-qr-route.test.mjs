@@ -10,6 +10,7 @@ function load(path, state) {
  const mod=new Module(filename),req=createRequire(filename); mod.filename=filename;
  mod.require=name=>{
   if(name==='drizzle-orm')return {sql:(parts,...values)=>({text:parts.join('?'),values})};
+  if(name==='@/lib/business-mutation-lock')return {executeVerifiedBusinessMutation:async (_id,_actor,query)=>{state.queries.push(query);return {rows:state.rows}}};
   if(name==='@/db')return {db:{execute:async query=>{state.queries.push(query);return {rows:state.rows}}}};
   if(name==='@/lib/businesses-server')return {getVerifiedBusinessUser:async()=>state.actor};
   if(name==='@/lib/outlet-qr-server')return {qrCanManage:id=>({access:id}),qrHoursJoin:'hours',qrOutletEligible:'eligible',qrWithinHours:'open'};

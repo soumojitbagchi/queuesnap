@@ -21,11 +21,11 @@ function loadQueue(state) {
 }
 
 test("signed-in and browser guest tickets remain accessible without linking identities", async () => {
-  const userId = "10000000-0000-4000-8000-000000000001", guestId = "50000000-0000-4000-8000-000000000001";
-  const state = { queries: [], rows: [{ id: guestId }], session: { user: { id: userId } } };
+  const userId = "10000000-0000-4000-8000-000000000001", guestId = "50000000-0000-4000-8000-000000000001", sessionId = "60000000-0000-4000-8000-000000000001";
+  const state = { queries: [], rows: [{ id: guestId }], session: { user: { id: userId }, session: { id: sessionId } } };
   const queue = loadQueue(state), token = "A".repeat(43), headers = new Headers({ cookie: `xflow_queue_guest=${token}` });
-  assert.deepEqual(await queue.getQueueAccess(headers), { userId, guestId });
-  assert.deepEqual(await queue.getQueueActor(headers), { kind: "user", id: userId });
+  assert.deepEqual(await queue.getQueueAccess(headers), { userId, sessionId, guestId });
+  assert.deepEqual(await queue.getQueueActor(headers), { kind: "user", id: userId, sessionId });
   assert.equal(state.queries[0].values.includes(token), false);
   state.session = null;
   assert.deepEqual(await queue.getQueueActor(headers), { kind: "guest", id: guestId });

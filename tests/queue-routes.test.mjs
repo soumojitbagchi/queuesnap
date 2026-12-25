@@ -15,10 +15,12 @@ function loadRoute(path, state) {
   const helpers = { queueHeaders: { "Cache-Control": "no-store" }, queueUuid: uuid, queueError: (status, error = "Request could not be completed.") => Response.json({ error }, { status }), trustedQueueRequest: request => request.headers.get("origin") === "http://localhost:3000", allowQueueRequest: async () => true, getQueueActor: async () => state.actor, getQueueAccess: async () => state.access };
   mod.require = id => {
     if (id === "drizzle-orm") return { sql: (strings, ...values) => ({ text: strings.join("?"), values }) };
+    if (id === "@/lib/business-mutation-lock") { const execute = async (_id, query) => { state.queries.push(query); const next = state.responses.shift(); if (next instanceof Error) throw next; return { rows: next ?? [] }; }; return { executeVerifiedBusinessMutation: (id, _actor, query) => execute(id, query), executeOutletMutation: (id, _access, query) => execute(id, query), executeTicketMutation: (id, _access, query) => execute(id, query) }; }
     if (id === "@/db") return { db: { execute: async query => { state.queries.push(query); const next = state.responses.shift(); if (next instanceof Error) throw next; return { rows: next ?? [] }; } } };
     if (id === "@/lib/queue-server") return helpers;
     if (id === "@/lib/outlet-request") return { readSmallJson };
     if (id === "@/lib/businesses-server") return { getVerifiedBusinessUser: async () => state.owner };
+    if (id === "@/lib/outlet-qr-server") return { qrHoursJoin: "hours join", qrWithinHours: "within hours" };
     return require(id);
   };
   mod._compile(source, filename); return mod.exports;

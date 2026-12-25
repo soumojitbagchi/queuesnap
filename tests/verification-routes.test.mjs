@@ -13,6 +13,7 @@ function load(path, state) {
   const mod = new Module(filename), require = createRequire(filename); mod.filename = filename;
   mod.require = name => {
     if (name === "drizzle-orm") return { sql: (parts, ...values) => ({ text: parts.join("?"), values }) };
+    if (name === "@/lib/business-mutation-lock") { const execute = async (_id, query) => { state.queries.push(query); return { rows: state.responses.shift() ?? [] }; }; return { executeVerifiedBusinessMutation: (id, _actor, query) => execute(id, query), executeReviewMutation: (id, _actor, query) => execute(id, query) }; }
     if (name === "@/db") return { db: { execute: async query => { state.queries.push(query); return { rows: state.responses.shift() ?? [] }; } } };
     if (name === "@/lib/queue-server") return { queueUuid: uuid, trustedQueueRequest: request => request.headers.get("origin") === "http://localhost:3000" };
     if (name === "@/lib/businesses-server") return { getVerifiedBusinessUser: async () => state.actor };

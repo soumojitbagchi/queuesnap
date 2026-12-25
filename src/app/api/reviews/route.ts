@@ -1,3 +1,4 @@
+import { executeReviewMutation } from "@/lib/business-mutation-lock";
 import { sql } from "drizzle-orm";
 import { after } from "next/server";
 import { db } from "@/db";
@@ -34,7 +35,7 @@ export async function PATCH(request: Request) {
     const note = body.note.trim(), action = body.action;
     if ((action !== "APPROVED" && !note) || [...note].length > 1000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(note)) return error(400, "Provide a reason of up to 1000 characters.");
     const state = action === "MORE_INFO" ? "UNDER_REVIEW" : action;
-    const result = await db.execute<{ email: string; businessId: string }>(sql`
+    const result = await executeReviewMutation<{ email: string; businessId: string }>(body.id, { userId: reviewer.id, sessionId: reviewer.sessionId, email: reviewer.email }, sql`
       WITH changed AS (
         UPDATE verifications v SET status = ${state}::verification_status, reviewed_by = ${reviewer.id}::uuid, reviewed_at = now(), review_note = ${note || null}
         WHERE v.id = ${body.id}::uuid AND v.status = 'PENDING' AND EXISTS (SELECT 1 FROM verification_submissions s WHERE s.verification_id = v.id AND s.state = 'SUBMITTED')

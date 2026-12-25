@@ -1,3 +1,4 @@
+import { executeVerifiedBusinessMutation } from "@/lib/business-mutation-lock";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -42,7 +43,7 @@ export async function POST(request: Request, { params }: Context) {
     const slug = `outlet-${randomUUID()}`;
     // All three inserts are atomic. Re-check ownership, account verification and
     // business review state in the same statement as the write.
-    const result = await db.execute<{ id: string; name: string }>(sql`
+    const result = await executeVerifiedBusinessMutation<{ id: string; name: string }>(id, user, sql`
       WITH eligible AS (
         SELECT b.id, b.owner_id FROM businesses b JOIN users u ON u.id = b.owner_id
         WHERE b.id = ${id}::uuid AND b.owner_id = ${user.userId}::uuid AND b.status = 'ACTIVE' AND u.email_verified = true

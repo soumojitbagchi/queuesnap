@@ -15,6 +15,7 @@ function loadRoute(state) {
     if (id === "@/db") return { db: { execute: async query => { state.query = query; return { rows: state.rows }; } } };
     if (id === "@/lib/distance") return { distanceKm };
     if (id === "@/lib/sample-outlets") return { sampleOutlets: [], sampleOutletsEnabled: () => false };
+    if (id === "@/lib/outlet-qr-server") return { qrHoursJoin: "hours join", qrWithinHours: "within hours" };
     return require(id);
   };
   mod._compile(source, filename);

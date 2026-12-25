@@ -1,3 +1,4 @@
+import { executeVerifiedBusinessMutation } from "@/lib/business-mutation-lock";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getVerifiedBusinessUser } from "@/lib/businesses-server";
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     const data = await readVerificationSubmission(request, t.kind);
     if (!data) return error(400, "Check the required fields and upload a JPEG, PNG or WebP photo (maximum 2 MB). Documents may also be PDF, maximum 2 MB.");
     const details = JSON.stringify(data.details);
-    const result = await db.execute(sql`
+    const result = await executeVerifiedBusinessMutation(t.business, user, sql`
       WITH eligible AS (
         UPDATE verifications v SET status = 'PENDING', submitted_at = now(), submitted_by = ${user.userId}::uuid, reviewed_at = NULL, reviewed_by = NULL, review_note = NULL
         FROM businesses b LEFT JOIN business_locations l ON l.business_id = b.id AND l.id = ${t.outlet}::uuid

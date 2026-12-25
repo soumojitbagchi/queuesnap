@@ -1,3 +1,4 @@
+import { executeVerifiedBusinessMutation } from "@/lib/business-mutation-lock";
 import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -11,7 +12,7 @@ async function authorize(request: Request, context: Context) {
   if (!queueUuid.test(id) || !queueUuid.test(outletId)) return null;
   const user = await getVerifiedBusinessUser(request.headers);
   if (user.kind !== "verified") return null;
-  return { id, outletId, userId: user.userId };
+  return { id, outletId, userId: user.userId, sessionId: user.sessionId };
 }
 export async function GET(request: Request, context: Context) {
   try {
@@ -31,23 +32,29 @@ export async function POST(request: Request, context: Context) {
   try {
     const a = await authorize(request, context); if (!a) return queueError(404, "Outlet unavailable.");
     const token = randomBytes(32).toString("base64url");
-    const result = await db.execute(sql`INSERT INTO outlet_qr_codes (location_id,token,created_at,expires_at,is_active,revoked_at)
-      SELECT l.id, ${token}, now(), (clock.local_now::date + hours.closing) AT TIME ZONE l.timezone, true, NULL
+    const result = await executeVerifiedBusinessMutation(a.id, a, sql`WITH changed AS (INSERT INTO outlet_qr_codes (location_id,token,created_at,expires_at,is_active,revoked_at)
+      SELECT l.id, ${token}, now(), hours.local_end AT TIME ZONE l.timezone, true, NULL
       FROM business_locations l JOIN businesses b ON b.id = l.business_id ${qrHoursJoin}
       WHERE b.id = ${a.id}::uuid AND l.id = ${a.outletId}::uuid AND ${qrCanManage(a.userId)} AND ${qrOutletEligible} AND ${qrWithinHours}
       ON CONFLICT (location_id) WHERE is_active AND revoked_at IS NULL
       DO UPDATE SET token = EXCLUDED.token, created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at, revoked_at = NULL
-      RETURNING token, expires_at AS "expiresAt"`);
-    return result.rows[0] ? Response.json({ qr: result.rows[0] }, { headers: queueHeaders }) : queueError(409, "QR codes can be created only during today's configured hours for an approved, active outlet. Same-day hours are required.");
+      RETURNING id, token, expires_at), event AS (
+      INSERT INTO staff_audit_events (business_id, location_id, actor_user_id, action, target_type, target_id)
+      SELECT ${a.id}::uuid, ${a.outletId}::uuid, ${a.userId}::uuid, 'QR_ISSUED', 'QR', id FROM changed RETURNING target_id
+      ) SELECT changed.token, changed.expires_at AS "expiresAt" FROM changed JOIN event ON event.target_id = changed.id`);
+    return result.rows[0] ? Response.json({ qr: result.rows[0] }, { headers: queueHeaders }) : queueError(409, "QR codes can be created only during configured hours for an approved, active outlet.");
   } catch { return queueError(503, "QR code could not be created. Please try again."); }
 }
 export async function DELETE(request: Request, context: Context) {
   if (!trustedQueueRequest(request)) return queueError(403);
   try {
     const a = await authorize(request, context); if (!a) return queueError(404, "Outlet unavailable.");
-    const result = await db.execute(sql`UPDATE outlet_qr_codes q SET is_active = false, revoked_at = now()
+    const result = await executeVerifiedBusinessMutation(a.id, a, sql`WITH changed AS (UPDATE outlet_qr_codes q SET is_active = false, revoked_at = now()
       FROM business_locations l JOIN businesses b ON b.id = l.business_id
-      WHERE q.location_id = l.id AND q.is_active AND q.revoked_at IS NULL AND l.id = ${a.outletId}::uuid AND b.id = ${a.id}::uuid AND ${qrCanManage(a.userId)} RETURNING q.id`);
+      WHERE q.location_id = l.id AND q.is_active AND q.revoked_at IS NULL AND l.id = ${a.outletId}::uuid AND b.id = ${a.id}::uuid AND ${qrCanManage(a.userId)} RETURNING q.id), event AS (
+      INSERT INTO staff_audit_events (business_id, location_id, actor_user_id, action, target_type, target_id)
+      SELECT ${a.id}::uuid, ${a.outletId}::uuid, ${a.userId}::uuid, 'QR_REVOKED', 'QR', id FROM changed RETURNING target_id
+      ) SELECT target_id AS id FROM event`);
     return result.rows.length ? Response.json({ revoked: true }, { headers: queueHeaders }) : queueError(404, "No active QR code was found.");
   } catch { return queueError(503, "QR code could not be cancelled."); }
 }
