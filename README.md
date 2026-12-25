@@ -37,11 +37,15 @@ Verification requests are submitted from the owner's business dashboard. Authori
 
 Before starting the app with a new database, confirm `Database_Url` points to the intended database and run `npx drizzle-kit migrate --config=drizzle.config.ts` from the project root. The initial migration creates the user and auth tables, including `auth_rate_limits`. If auth returns HTTP 500 because an auth table is missing, check that the migrations ran against the same database the app uses.
 
+Staff profiles, queue and QR audit writes, and outlet activity require the staff-foundation migration and subsequent leader-role migrations. Check the target database's migration history and take an appropriate backup before applying migrations; do not edit an already-applied migration. Owners can currently add and rename staff and view recorded staff, queue, and QR actions. Invitations, schedule-driven availability, staff reassignment choices, and delegated queue controls are not yet available.
+
+The PostgreSQL integration tests are opt-in because they create and remove test fixtures. Point `QUEUESNAP_TEST_PGHOST`, `QUEUESNAP_TEST_PGPORT`, and optionally `QUEUESNAP_TEST_PGDATABASE` at an isolated, disposable PostgreSQL database with all migrations applied before running `node --test tests/*-postgres.test.mjs`. Never point these tests at a production database.
+
 If the account status cannot be checked, make sure `BETTER_AUTH_URL_main` or `BETTER_AUTH_URL_backup` matches the origin in your browser and `BETTER_AUTH_SECRET` is set, then restart the development server. The account links remain available, but sign-in will not work until authentication is configured. SMTP settings are also required to deliver verification emails; Google OAuth credentials alone do not provide SMTP access. If an account was created but no email arrived, sign in and use the verification page to request another link after configuring SMTP.
 
-Email sign-up sends a one-hour verification link. Users can request another on the customer or business verification page; delivery errors can be retried there. Existing password sign-in remains available before verification. Business registration must separately enforce verified email server-side. Google email verification uses the provider's `email_verified` claim.
+Email sign-up sends a one-hour verification link, and password sign-in requires a verified email. Users can request another verification link or use the password recovery pages. Password reset links expire after one hour and reset revokes existing sessions. SMTP delivery still requires an appropriately configured provider and real delivery verification. Business operations separately check authorization server-side.
 
-This is not a public-signup release-readiness claim: the security plan calls for verified-email enforcement for password sign-in and a secure account recovery flow before public signup. Those controls remain outstanding.
+Deployment checks, including trusted proxy behavior, secure cookies, HTTPS and actual email delivery, remain outstanding; see the security plan.
 
 ## Learn More
 
@@ -68,4 +72,4 @@ Set `NEXT_PUBLIC_MAP_STYLE_URL` to an approved MapLibre-compatible style URL for
 
 ## Place search
 
-In development, explicit place searches use the public Photon demonstration service (`https://photon.komoot.io/api/`), which can throttle requests and has no availability guarantee. Search text is sent directly from the browser to that provider on submission. Production requires `NEXT_PUBLIC_GEOCODER_URL` to point to a suitable HTTPS Photon-compatible endpoint with browser CORS support; set it at build time and review the provider’s privacy, attribution, usage and service terms. Never put secret keys in a `NEXT_PUBLIC_` value. Search is not autocomplete, and selecting a place sorts only the outlets already loaded rather than performing a complete radius query.
+In development, explicit place searches use the public Photon demonstration service (`https://photon.komoot.io/api/`), which can throttle requests and has no availability guarantee. Search text is sent directly from the browser to that provider on submission. Production requires `NEXT_PUBLIC_GEOCODER_URL` to point to a suitable HTTPS Photon-compatible endpoint with browser CORS support; set it at build time and review the provider’s privacy, attribution, usage and service terms. Never put secret keys in a `NEXT_PUBLIC_` value. A selected geocoded place searches eligible outlets within a default 10 km radius; results are paginated.
