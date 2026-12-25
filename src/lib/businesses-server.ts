@@ -21,13 +21,13 @@ export async function getVerifiedBusinessUser(headers: Headers) {
     headers,
     query: { disableCookieCache: true },
   });
-  if (!session?.user?.id) return { kind: "unauthenticated" as const };
+  if (!session?.user?.id || !session.session?.id) return { kind: "unauthenticated" as const };
 
   const [user] = await db.select({ id: users.id }).from(users).where(
     and(eq(users.id, session.user.id), eq(users.emailVerified, true)),
   ).limit(1);
   if (!user) return { kind: "unverified" as const };
-  return { kind: "verified" as const, userId: user.id };
+  return { kind: "verified" as const, userId: user.id, sessionId: session.session.id };
 }
 
 export async function listOwnedBusinesses(userId: string): Promise<BusinessSummary[]> {

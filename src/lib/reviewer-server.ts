@@ -11,7 +11,7 @@ export async function getReviewer(headers: Headers) {
   const allowed = (process.env.VERIFICATION_REVIEWER_EMAILS ?? "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
   if (!allowed.length) return null;
   const [user] = await db.select({ id: users.id, email: users.email }).from(users).where(and(eq(users.id, actor.userId), eq(users.emailVerified, true))).limit(1);
-  return user && allowed.includes(user.email.toLowerCase()) ? user : null;
+  return user && allowed.includes(user.email.toLowerCase()) ? { ...user, sessionId: actor.sessionId } : null;
 }
 export async function allowVerificationSubmission(userId: string) {
   const now = Date.now();
